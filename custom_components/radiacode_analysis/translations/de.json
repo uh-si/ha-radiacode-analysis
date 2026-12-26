@@ -1,0 +1,432 @@
+{
+  "title": "Radiacode Analyse",
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "Radiacode Analyse einrichten",
+        "description": "Wähle dein Radiacode-Gerät aus den per Bluetooth gefundenen Geräten oder gib seine Bluetooth-Adresse ein. Die Erweiterung verbindet sich selbst mit dem Gerät, wertet sein Spektrum aus und führt ein Spektrogramm und einen eigenen Hintergrund.",
+        "data": {
+          "address": "Gerät oder Bluetooth-Adresse",
+          "name": "Name (optional)",
+          "live_window_min": "Zeitfenster der laufenden Auswertung",
+          "analysis_interval_min": "Gesamtspektrum auswerten alle",
+          "retention_days": "Spektrogramm aufbewahren"
+        },
+        "data_description": {
+          "address": "Wird das Gerät nicht angezeigt, gib die Adresse im Format AA:BB:CC:DD:EE:FF ein. Du findest sie in den Bluetooth-Einstellungen deines Telefons, wenn es mit der Radiacode-App gekoppelt ist.",
+          "name": "Unter diesem Namen erscheint das Gerät in Home Assistant.",
+          "live_window_min": "Die letzten Minuten werden mit dem Hintergrund verglichen, um neue Quellen zu erkennen.",
+          "retention_days": "Ältere Tage werden gelöscht."
+        }
+      },
+      "bluetooth_confirm": {
+        "title": "Radiacode gefunden",
+        "description": "Gefunden: **{name}**. Soll das Gerät in Home Assistant eingerichtet werden?",
+        "data": {
+          "name": "Name (optional)",
+          "live_window_min": "Zeitfenster der laufenden Auswertung",
+          "analysis_interval_min": "Gesamtspektrum auswerten alle",
+          "retention_days": "Spektrogramm aufbewahren"
+        },
+        "data_description": {
+          "name": "Unter diesem Namen erscheint das Gerät in Home Assistant.",
+          "live_window_min": "Die letzten Minuten werden mit dem Hintergrund verglichen, um neue Quellen zu erkennen.",
+          "retention_days": "Ältere Tage werden gelöscht."
+        }
+      }
+    },
+    "error": {
+      "invalid_address": "Ungültige Bluetooth-Adresse. Erwartet wird das Format AA:BB:CC:DD:EE:FF."
+    },
+    "abort": {
+      "already_configured": "Dieses Gerät ist bereits eingerichtet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Einstellungen",
+        "data": {
+          "live_window_min": "Zeitfenster der laufenden Auswertung",
+          "analysis_interval_min": "Gesamtspektrum auswerten alle",
+          "retention_days": "Spektrogramm aufbewahren",
+          "poll_interval": "Messwerte abfragen alle",
+          "spectrum_interval": "Spektrum auslesen alle",
+          "acknowledged_writes": "Bluetooth-Schreibvorgänge bestätigen lassen (experimentell)",
+          "rain_entity": "Regensensor (optional)",
+          "import_folder": "Ordner für den automatischen Import (optional)"
+        },
+        "data_description": {
+          "live_window_min": "Die letzten Minuten werden mit dem Hintergrund verglichen, um neue Quellen zu erkennen.",
+          "retention_days": "Ältere Tage werden gelöscht.",
+          "poll_interval": "Wie oft Dosisleistung, Zählrate und die übrigen Messwerte per Bluetooth abgefragt werden (5 bis 300 Sekunden).",
+          "spectrum_interval": "Das Spektrum ist die größte Bluetooth-Übertragung. 0 schaltet das regelmäßige Auslesen ab; die Analyse erhält dann nur noch bei Probenmessungen neue Spektren.",
+          "acknowledged_writes": "Kann bei manchen Verbindungen helfen, andere aber verlangsamen oder hängen lassen. Nur zum Testen der Verbindung einschalten.",
+          "rain_entity": "Ein Regensensor, Niederschlagsmesser oder eine Wetter-Entität. Ist die Radon-Anzeige kurz nach Regen erhöht, wird das vermerkt.",
+          "import_folder": "Neue Dateien in diesem Ordner werden automatisch eingelesen, z. B. /media/radiacode. Der Medienordner ist für Home Assistant bereits freigegeben, andere Ordner müssen unter allowlist_external_dirs eingetragen sein."
+        }
+      }
+    },
+    "error": {
+      "folder_not_allowed": "Auf diesen Ordner darf Home Assistant nicht zugreifen. Verwende einen Ordner unter /media oder trage ihn unter allowlist_external_dirs ein."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "analysis": {
+        "name": "Analyse"
+      },
+      "live": {
+        "name": "Laufende Auswertung"
+      },
+      "gain": {
+        "name": "Energiekorrektur"
+      },
+      "measurement": {
+        "name": "Messung"
+      },
+      "background": {
+        "name": "Hintergrund-Messzeit"
+      },
+      "radon": {
+        "name": "Radon-Folgeprodukte"
+      },
+      "detector": {
+        "name": "Detektor-Zustand",
+        "state": {
+          "ok": "In Ordnung",
+          "resolution": "Auflösung verschlechtert",
+          "drift": "Energieskala weicht ab"
+        }
+      },
+      "dose_rate": {
+        "name": "Dosisleistung"
+      },
+      "count_rate": {
+        "name": "Zählrate"
+      },
+      "accumulated_dose": {
+        "name": "Akkumulierte Dosis"
+      },
+      "hardness": {
+        "name": "Strahlungshärte"
+      },
+      "battery": {
+        "name": "Akku"
+      },
+      "temperature": {
+        "name": "Temperatur"
+      },
+      "dose_counter": {
+        "name": "Dosiszähler"
+      },
+      "count_rate_cpm": {
+        "name": "Zählrate (cpm)"
+      },
+      "dose_rate_urem_h": {
+        "name": "Dosisleistung (µrem/h)"
+      },
+      "accumulated_dose_urem": {
+        "name": "Akkumulierte Dosis (µrem)"
+      },
+      "sipm_bias_mv": {
+        "name": "SiPM-Vorspannung"
+      },
+      "mcu_temperature": {
+        "name": "Prozessortemperatur"
+      },
+      "mcu_vref_mv": {
+        "name": "Referenzspannung des Prozessors"
+      },
+      "monitoring_status": {
+        "name": "Überwachungsstatus",
+        "state": {
+          "disabled": "Bluetooth getrennt",
+          "waiting_for_advertisement": "Warte auf Bluetooth-Signal",
+          "reconnecting": "Verbinde neu",
+          "waiting_for_measurement": "Warte auf erste Messung",
+          "live": "Live",
+          "cached": "Zwischengespeicherte Werte",
+          "stale": "Werte veraltet"
+        },
+        "state_attributes": {
+          "ble_connected": {
+            "name": "Bluetooth verbunden"
+          },
+          "measurement_available": {
+            "name": "Messwert verfügbar"
+          },
+          "last_sample_at": {
+            "name": "Letzter angenommener Messwert (UTC)"
+          },
+          "active_connection_source_name": {
+            "name": "Aktiver Bluetooth-Adapter oder Proxy"
+          },
+          "active_connection_source": {
+            "name": "Kennung der Bluetooth-Quelle"
+          },
+          "connection_source_evidence": {
+            "name": "Herkunft der Quellenangabe"
+          },
+          "connection_route_id": {
+            "name": "Verbindungsweg"
+          },
+          "connection_count": {
+            "name": "Erfolgreiche Verbindungen"
+          },
+          "last_poll_duration": {
+            "name": "Dauer der letzten Abfrage (Sekunden)"
+          },
+          "last_error": {
+            "name": "Letzter Abfragefehler"
+          }
+        }
+      },
+      "signal_strength": {
+        "name": "Signalstärke"
+      },
+      "dose_rate_quality": {
+        "name": "Qualität der Dosisleistung",
+        "state": {
+          "normal": "Normal",
+          "reduced": "Eingeschränkt"
+        }
+      },
+      "count_rate_quality": {
+        "name": "Qualität der Zählrate",
+        "state": {
+          "normal": "Normal",
+          "reduced": "Eingeschränkt"
+        }
+      },
+      "detector_temperature_status": {
+        "name": "Temperaturzustand des Detektors",
+        "state": {
+          "normal": "Normal",
+          "low": "Zu kalt",
+          "high": "Zu warm"
+        }
+      },
+      "dose_rate_alarm": {
+        "name": "Dosisleistungsalarm",
+        "state": {
+          "none": "Kein Alarm",
+          "l1": "Alarmstufe 1",
+          "l2": "Alarmstufe 2"
+        }
+      },
+      "count_rate_alarm": {
+        "name": "Zählratenalarm",
+        "state": {
+          "none": "Kein Alarm",
+          "l1": "Alarmstufe 1",
+          "l2": "Alarmstufe 2"
+        }
+      },
+      "accumulated_dose_alarm": {
+        "name": "Dosisalarm",
+        "state": {
+          "none": "Kein Alarm",
+          "l1": "Alarmstufe 1",
+          "l2": "Alarmstufe 2"
+        }
+      },
+      "spectrum": {
+        "name": "Spektrum"
+      }
+    },
+    "binary_sensor": {
+      "artificial": {
+        "name": "Künstliches Nuklid erkannt"
+      },
+      "alarm": {
+        "name": "Alarmschwelle erreicht"
+      },
+      "radon_high": {
+        "name": "Radon erhöht"
+      },
+      "connectivity": {
+        "name": "Bluetooth verbunden"
+      }
+    },
+    "switch": {
+      "connection": {
+        "name": "Verbindung"
+      },
+      "sound_on": {
+        "name": "Ton"
+      },
+      "vibro_on": {
+        "name": "Vibration"
+      },
+      "display_on": {
+        "name": "Anzeige"
+      },
+      "display_backlight_on": {
+        "name": "Hintergrundbeleuchtung"
+      }
+    },
+    "number": {
+      "display_brightness": {
+        "name": "Helligkeit der Anzeige"
+      },
+      "dr_alarm_level1": {
+        "name": "Dosisleistungsalarm Stufe 1"
+      },
+      "dr_alarm_level2": {
+        "name": "Dosisleistungsalarm Stufe 2"
+      },
+      "ds_alarm_level1": {
+        "name": "Dosisalarm Stufe 1"
+      },
+      "ds_alarm_level2": {
+        "name": "Dosisalarm Stufe 2"
+      },
+      "cr_alarm_level1": {
+        "name": "Zählratenalarm Stufe 1"
+      },
+      "cr_alarm_level2": {
+        "name": "Zählratenalarm Stufe 2"
+      }
+    },
+    "select": {
+      "display_direction": {
+        "name": "Ausrichtung der Anzeige",
+        "state": {
+          "auto": "Automatisch",
+          "right": "Rechts",
+          "left": "Links"
+        }
+      },
+      "display_off_time": {
+        "name": "Anzeige aus nach",
+        "state": {
+          "5s": "5 s",
+          "10s": "10 s",
+          "15s": "15 s",
+          "30s": "30 s"
+        }
+      }
+    },
+    "button": {
+      "dose_reset": {
+        "name": "Dosis zurücksetzen"
+      },
+      "spectrum_reset": {
+        "name": "Spektrum zurücksetzen"
+      }
+    }
+  },
+  "services": {
+    "start_measurement": {
+      "name": "Messung starten",
+      "description": "Beginnt eine Probenmessung. Ausgewertet wird nur, was über den Hintergrund hinausgeht – ohne das Spektrum am Gerät zurückzusetzen.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "Bezeichnung der Probe"
+        },
+        "duration": {
+          "name": "Dauer",
+          "description": "Die Messung endet nach dieser Zeit von selbst (leer: bis zum Stoppen)"
+        },
+        "mass": {
+          "name": "Masse",
+          "description": "Masse der Probe in Gramm, für die Aktivität in Bq/kg (bei einer Kalibriermessung: Masse des Kaliumchlorids)"
+        },
+        "geometry": {
+          "name": "Kalibrierung",
+          "description": "Name der Kalibrierung für Bq/kg, wie bei der Kalibriermessung vergeben"
+        },
+        "calibration": {
+          "name": "Kalibriermessung",
+          "description": "Messung mit Kaliumchlorid, aus der eine Kalibrierung für Bq/kg entsteht – dafür die Masse angeben"
+        },
+        "potassium": {
+          "name": "Kaliumgehalt",
+          "description": "Kaliumanteil des Kalibrierstoffs in Prozent (reines Kaliumchlorid: 52,4)"
+        },
+        "entry_id": {
+          "name": "Gerät",
+          "description": "Nur nötig bei mehreren Geräten"
+        }
+      }
+    },
+    "stop_measurement": {
+      "name": "Messung beenden",
+      "description": "Beendet die laufende Messung und speichert das Ergebnis.",
+      "fields": {
+        "entry_id": {
+          "name": "Gerät",
+          "description": "Nur nötig bei mehreren Geräten"
+        }
+      }
+    },
+    "cancel_measurement": {
+      "name": "Messung verwerfen",
+      "description": "Bricht die laufende Messung ohne Speichern ab.",
+      "fields": {
+        "entry_id": {
+          "name": "Gerät",
+          "description": "Nur nötig bei mehreren Geräten"
+        }
+      }
+    },
+    "reset_background": {
+      "name": "Hintergrund neu beginnen",
+      "description": "Beginnt einen neuen Hintergrund, z. B. nach einem Umzug des Geräts. Der bisherige bleibt als vorheriger Hintergrund erhalten.",
+      "fields": {
+        "entry_id": {
+          "name": "Gerät",
+          "description": "Nur nötig bei mehreren Geräten"
+        }
+      }
+    },
+    "create_report": {
+      "name": "Messprotokoll erstellen",
+      "description": "Speichert das Messprotokoll einer Probenmessung als PDF im Medienordner unter radiacode_analysis/reports.",
+      "fields": {
+        "measurement_id": {
+          "name": "Messung",
+          "description": "ID der Messung (leer: die letzte)"
+        },
+        "language": {
+          "name": "Sprache",
+          "description": "Sprache des Protokolls (leer: Sprache von Home Assistant)"
+        },
+        "entry_id": {
+          "name": "Gerät",
+          "description": "Nur nötig bei mehreren Geräten"
+        }
+      }
+    },
+    "get_spectrum": {
+      "name": "Spektrum abrufen",
+      "description": "Liest das Gammaspektrum aus dem Gerät und gibt die Impulse je Kanal mit der Energiekalibrierung zurück.",
+      "fields": {
+        "accumulated": {
+          "name": "Gesamtspektrum",
+          "description": "Statt des Spektrums seit dem letzten Zurücksetzen das langfristig gesammelte Gesamtspektrum des Geräts liefern."
+        },
+        "address": {
+          "name": "Bluetooth-Adresse",
+          "description": "Nur nötig bei mehreren Radiacode-Geräten."
+        }
+      }
+    }
+  },
+  "issues": {
+    "old_integration": {
+      "title": "Alte Radiacode-Integration übernehmen",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Radiacode-Integration übernehmen",
+            "description": "Die Integration „{name}“ ist noch eingerichtet. Radiacode Analyse verbindet sich jetzt selbst per Bluetooth mit dem Gerät, und zwei Integrationen können nicht gleichzeitig verbunden sein.\n\nBeim Übernehmen kommen die bisherigen Entitäten mit ihren Entitäts-IDs, ihrem Verlauf und deinen Anpassungen zu Radiacode Analyse. Danach wird die alte Integration entfernt. Ihre Dateien kannst du anschließend im Marketplace löschen."
+          }
+        }
+      }
+    }
+  }
+}

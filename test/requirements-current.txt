@@ -1,0 +1,2 @@
+numpy>=1.26
+pytest-homeassistant[bluetooth]==2026.12.3

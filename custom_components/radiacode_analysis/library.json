@@ -1,0 +1,360 @@
+{
+ "K-40": {
+  "name": "Kalium-40",
+  "group": "natürlich",
+  "parent": "K40",
+  "src": "Kalium in Baustoffen, Erde, Dünger und Lebensmitteln",
+  "name_en": "Potassium-40",
+  "src_en": "Potassium in building materials, soil, fertilizer and food",
+  "short": "K-40",
+  "short_en": "K-40"
+ },
+ "U-238-Reihe": {
+  "name": "Uran-238-Reihe",
+  "group": "natürlich",
+  "parent": "U238",
+  "src": "Uran und Radium in Gestein und Baustoffen, Radon-Folgeprodukte, Uranerz",
+  "name_en": "Uranium-238 series",
+  "src_en": "Uranium and radium in rock and building materials, radon progeny, uranium ore",
+  "short": "U-238",
+  "short_en": "U-238"
+ },
+ "Th-232-Reihe": {
+  "name": "Thorium-232-Reihe",
+  "group": "natürlich",
+  "parent": "Th232",
+  "src": "Thorium in Gestein und Baustoffen, Glühstrümpfe, thorierte Schweißelektroden, alte Linsen",
+  "name_en": "Thorium-232 series",
+  "src_en": "Thorium in rock and building materials, gas mantles, thoriated welding electrodes, old lenses",
+  "short": "Th-232",
+  "short_en": "Th-232"
+ },
+ "U-235-Reihe": {
+  "name": "Uran-235-Reihe",
+  "group": "natürlich",
+  "parent": "U235",
+  "src": "Natururan (0,7 %), angereichertes Uran",
+  "name_en": "Uranium-235 series",
+  "src_en": "Natural uranium (0.7 %), enriched uranium",
+  "short": "U-235",
+  "short_en": "U-235"
+ },
+ "Uran ohne Folgeprodukte": {
+  "name": "Uran, chemisch getrennt",
+  "group": "natürlich",
+  "parent": "U238",
+  "stop": [
+   "U234"
+  ],
+  "src": "Uranglas, Uranglasur, Uranfarben: Uran ohne Radium",
+  "variant_of": "U-238-Reihe",
+  "name_en": "Uranium, chemically separated",
+  "src_en": "Uranium glass, uranium glaze, uranium pigments: uranium without radium",
+  "short": "Uran",
+  "short_en": "Uranium"
+ },
+ "Ra-226": {
+  "name": "Radium-226",
+  "group": "natürlich",
+  "parent": "Ra226",
+  "stop": [
+   "Pb210"
+  ],
+  "src": "Radium-Leuchtfarbe auf alten Uhren und Instrumenten",
+  "variant_of": "U-238-Reihe",
+  "name_en": "Radium-226",
+  "src_en": "Radium luminous paint on old watches and instruments",
+  "short": "Ra-226",
+  "short_en": "Ra-226"
+ },
+ "Radon-Folgeprodukte": {
+  "name": "Radon-Folgeprodukte",
+  "group": "natürlich",
+  "parent": "Rn222",
+  "stop": [
+   "Pb210"
+  ],
+  "src": "Radon in der Raumluft; nach Regen auch auf Oberflächen und an Kleidung",
+  "variant_of": "U-238-Reihe",
+  "name_en": "Radon progeny",
+  "src_en": "Radon in indoor air; after rain also on surfaces and clothing",
+  "short": "Radon",
+  "short_en": "Radon"
+ },
+ "Lu-176": {
+  "name": "Lutetium-176",
+  "group": "natürlich",
+  "parent": "Lu176",
+  "src": "Lutetium, z. B. LYSO-Szintillatorkristalle",
+  "name_en": "Lutetium-176",
+  "src_en": "Lutetium, e.g. LYSO scintillator crystals",
+  "short": "Lu-176",
+  "short_en": "Lu-176"
+ },
+ "Be-7": {
+  "name": "Beryllium-7",
+  "group": "natürlich",
+  "parent": "Be7",
+  "src": "Luft (durch Höhenstrahlung gebildet), Regenwasser, Luftfilter",
+  "name_en": "Beryllium-7",
+  "src_en": "Air (produced by cosmic radiation), rainwater, air filters",
+  "short": "Be-7",
+  "short_en": "Be-7"
+ },
+ "Annihilation": {
+  "name": "Vernichtungsstrahlung 511 keV",
+  "group": "natürlich",
+  "parent": null,
+  "lines": [
+   [
+    511.0,
+    1.0
+   ]
+  ],
+  "src": "Höhenstrahlung, Positronenstrahler wie F-18 aus PET-Untersuchungen",
+  "name_en": "Annihilation radiation 511 keV",
+  "src_en": "Cosmic radiation, positron emitters such as F-18 from PET scans",
+  "short": "511 keV",
+  "short_en": "511 keV"
+ },
+ "Cs-137": {
+  "name": "Cäsium-137",
+  "group": "künstlich",
+  "parent": "Cs137",
+  "src": "Fallout (Tschernobyl, Kernwaffentests), Prüfstrahler, Pilze und Wildbret aus belasteten Gebieten",
+  "name_en": "Cesium-137",
+  "src_en": "Fallout (Chernobyl, nuclear weapons tests), check sources, mushrooms and game from contaminated areas",
+  "short": "Cs-137",
+  "short_en": "Cs-137"
+ },
+ "Cs-134": {
+  "name": "Cäsium-134",
+  "group": "künstlich",
+  "parent": "Cs134",
+  "src": "Reaktor-Fallout aus jüngerer Zeit",
+  "name_en": "Cesium-134",
+  "src_en": "Recent reactor fallout",
+  "short": "Cs-134",
+  "short_en": "Cs-134"
+ },
+ "Co-60": {
+  "name": "Kobalt-60",
+  "group": "künstlich",
+  "parent": "Co60",
+  "src": "Industrie, Bestrahlungsanlagen, Prüfstrahler, kontaminierter Stahl",
+  "name_en": "Cobalt-60",
+  "src_en": "Industry, irradiation facilities, check sources, contaminated steel",
+  "short": "Co-60",
+  "short_en": "Co-60"
+ },
+ "Co-57": {
+  "name": "Kobalt-57",
+  "group": "künstlich",
+  "parent": "Co57",
+  "src": "Prüfstrahler, Kalibrierquellen",
+  "name_en": "Cobalt-57",
+  "src_en": "Check sources, calibration sources",
+  "short": "Co-57",
+  "short_en": "Co-57"
+ },
+ "Am-241": {
+  "name": "Americium-241",
+  "group": "künstlich",
+  "parent": "Am241",
+  "src": "Ionisations-Rauchmelder, Prüfstrahler",
+  "name_en": "Americium-241",
+  "src_en": "Ionization smoke detectors, check sources",
+  "short": "Am-241",
+  "short_en": "Am-241"
+ },
+ "Ba-133": {
+  "name": "Barium-133",
+  "group": "künstlich",
+  "parent": "Ba133",
+  "src": "Prüfstrahler",
+  "name_en": "Barium-133",
+  "src_en": "Check sources",
+  "short": "Ba-133",
+  "short_en": "Ba-133"
+ },
+ "Eu-152": {
+  "name": "Europium-152",
+  "group": "künstlich",
+  "parent": "Eu152",
+  "src": "Prüfstrahler, aktivierter Beton",
+  "name_en": "Europium-152",
+  "src_en": "Check sources, activated concrete",
+  "short": "Eu-152",
+  "short_en": "Eu-152"
+ },
+ "Eu-154": {
+  "name": "Europium-154",
+  "group": "künstlich",
+  "parent": "Eu154",
+  "src": "Reaktor-Aktivierung",
+  "name_en": "Europium-154",
+  "src_en": "Reactor activation",
+  "short": "Eu-154",
+  "short_en": "Eu-154"
+ },
+ "Na-22": {
+  "name": "Natrium-22",
+  "group": "künstlich",
+  "parent": "Na22",
+  "src": "Prüfstrahler",
+  "name_en": "Sodium-22",
+  "src_en": "Check sources",
+  "short": "Na-22",
+  "short_en": "Na-22"
+ },
+ "Mn-54": {
+  "name": "Mangan-54",
+  "group": "künstlich",
+  "parent": "Mn54",
+  "src": "Reaktor-Aktivierung",
+  "name_en": "Manganese-54",
+  "src_en": "Reactor activation",
+  "short": "Mn-54",
+  "short_en": "Mn-54"
+ },
+ "Zn-65": {
+  "name": "Zink-65",
+  "group": "künstlich",
+  "parent": "Zn65",
+  "src": "Reaktor-Aktivierung",
+  "name_en": "Zinc-65",
+  "src_en": "Reactor activation",
+  "short": "Zn-65",
+  "short_en": "Zn-65"
+ },
+ "Ag-110m": {
+  "name": "Silber-110m",
+  "group": "künstlich",
+  "parent": "Ag110m",
+  "src": "Reaktor-Fallout",
+  "name_en": "Silver-110m",
+  "src_en": "Reactor fallout",
+  "short": "Ag-110m",
+  "short_en": "Ag-110m"
+ },
+ "Sb-125": {
+  "name": "Antimon-125",
+  "group": "künstlich",
+  "parent": "Sb125",
+  "src": "Reaktor-Fallout",
+  "name_en": "Antimony-125",
+  "src_en": "Reactor fallout",
+  "short": "Sb-125",
+  "short_en": "Sb-125"
+ },
+ "Ir-192": {
+  "name": "Iridium-192",
+  "group": "künstlich",
+  "parent": "Ir192",
+  "src": "Werkstoffprüfung (Radiografie), Brachytherapie",
+  "name_en": "Iridium-192",
+  "src_en": "Materials testing (radiography), brachytherapy",
+  "short": "Ir-192",
+  "short_en": "Ir-192"
+ },
+ "Se-75": {
+  "name": "Selen-75",
+  "group": "künstlich",
+  "parent": "Se75",
+  "src": "Werkstoffprüfung",
+  "name_en": "Selenium-75",
+  "src_en": "Materials testing",
+  "short": "Se-75",
+  "short_en": "Se-75"
+ },
+ "I-131": {
+  "name": "Iod-131",
+  "group": "medizinisch",
+  "parent": "I131",
+  "src": "Schilddrüsentherapie, Reaktor-Fallout",
+  "name_en": "Iodine-131",
+  "src_en": "Thyroid therapy, reactor fallout",
+  "short": "I-131",
+  "short_en": "I-131"
+ },
+ "I-123": {
+  "name": "Iod-123",
+  "group": "medizinisch",
+  "parent": "I123",
+  "src": "Schilddrüsen-Szintigrafie",
+  "name_en": "Iodine-123",
+  "src_en": "Thyroid scintigraphy",
+  "short": "I-123",
+  "short_en": "I-123"
+ },
+ "Tc-99m": {
+  "name": "Technetium-99m",
+  "group": "medizinisch",
+  "parent": "Tc99m",
+  "src": "Szintigrafie",
+  "name_en": "Technetium-99m",
+  "src_en": "Scintigraphy",
+  "short": "Tc-99m",
+  "short_en": "Tc-99m"
+ },
+ "Lu-177": {
+  "name": "Lutetium-177",
+  "group": "medizinisch",
+  "parent": "Lu177",
+  "src": "Radioligandentherapie",
+  "name_en": "Lutetium-177",
+  "src_en": "Radioligand therapy",
+  "short": "Lu-177",
+  "short_en": "Lu-177"
+ },
+ "In-111": {
+  "name": "Indium-111",
+  "group": "medizinisch",
+  "parent": "In111",
+  "src": "Szintigrafie",
+  "name_en": "Indium-111",
+  "src_en": "Scintigraphy",
+  "short": "In-111",
+  "short_en": "In-111"
+ },
+ "Tl-201": {
+  "name": "Thallium-201",
+  "group": "medizinisch",
+  "parent": "Tl201",
+  "src": "Herzszintigrafie",
+  "name_en": "Thallium-201",
+  "src_en": "Cardiac scintigraphy",
+  "short": "Tl-201",
+  "short_en": "Tl-201"
+ },
+ "Ga-67": {
+  "name": "Gallium-67",
+  "group": "medizinisch",
+  "parent": "Ga67",
+  "src": "Szintigrafie",
+  "name_en": "Gallium-67",
+  "src_en": "Scintigraphy",
+  "short": "Ga-67",
+  "short_en": "Ga-67"
+ },
+ "Sm-153": {
+  "name": "Samarium-153",
+  "group": "medizinisch",
+  "parent": "Sm153",
+  "src": "Schmerztherapie bei Knochenmetastasen",
+  "name_en": "Samarium-153",
+  "src_en": "Pain therapy for bone metastases",
+  "short": "Sm-153",
+  "short_en": "Sm-153"
+ },
+ "Ra-223": {
+  "name": "Radium-223",
+  "group": "medizinisch",
+  "parent": "Ra223",
+  "src": "Therapie bei Knochenmetastasen",
+  "name_en": "Radium-223",
+  "src_en": "Therapy for bone metastases",
+  "short": "Ra-223",
+  "short_en": "Ra-223"
+ }
+}

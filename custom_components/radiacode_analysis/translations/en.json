@@ -1,0 +1,431 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "Set up Radiacode Analysis",
+        "description": "Choose your Radiacode device from the devices found via Bluetooth or enter its Bluetooth address. The integration connects to the device by itself, analyzes its spectrum and keeps a spectrogram and its own background.",
+        "data": {
+          "address": "Device or Bluetooth address",
+          "name": "Name (optional)",
+          "live_window_min": "Live analysis window",
+          "analysis_interval_min": "Analyze the total spectrum every",
+          "retention_days": "Keep the spectrogram for"
+        },
+        "data_description": {
+          "address": "If the device is not listed, enter its address in the format AA:BB:CC:DD:EE:FF. You can find it in your phone's Bluetooth settings when it is paired with the Radiacode app.",
+          "name": "The device appears under this name in Home Assistant.",
+          "live_window_min": "The latest minutes are compared with the background to spot new sources.",
+          "retention_days": "Older days are deleted."
+        }
+      },
+      "bluetooth_confirm": {
+        "title": "Radiacode found",
+        "description": "Found: **{name}**. Set up this device in Home Assistant?",
+        "data": {
+          "name": "Name (optional)",
+          "live_window_min": "Live analysis window",
+          "analysis_interval_min": "Analyze the total spectrum every",
+          "retention_days": "Keep the spectrogram for"
+        },
+        "data_description": {
+          "name": "The device appears under this name in Home Assistant.",
+          "live_window_min": "The latest minutes are compared with the background to spot new sources.",
+          "retention_days": "Older days are deleted."
+        }
+      }
+    },
+    "error": {
+      "invalid_address": "Invalid Bluetooth address. The expected format is AA:BB:CC:DD:EE:FF."
+    },
+    "abort": {
+      "already_configured": "This device is already set up."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Settings",
+        "data": {
+          "live_window_min": "Live analysis window",
+          "analysis_interval_min": "Analyze the total spectrum every",
+          "retention_days": "Keep the spectrogram for",
+          "poll_interval": "Poll the readings every",
+          "spectrum_interval": "Read the spectrum every",
+          "acknowledged_writes": "Confirm Bluetooth writes (experimental)",
+          "rain_entity": "Rain sensor (optional)",
+          "import_folder": "Folder for automatic import (optional)"
+        },
+        "data_description": {
+          "live_window_min": "The latest minutes are compared with the background to spot new sources.",
+          "retention_days": "Older days are deleted.",
+          "poll_interval": "How often dose rate, count rate and the other readings are polled via Bluetooth (5 to 300 seconds).",
+          "spectrum_interval": "The spectrum is the largest Bluetooth transfer. 0 turns regular reading off; the analysis then only receives new spectra during sample measurements.",
+          "acknowledged_writes": "May help some connections but can slow down or stall others. Turn this on only to test the connection.",
+          "rain_entity": "A rain sensor, precipitation gauge or weather entity. If the radon indicator is elevated shortly after rain, this is noted.",
+          "import_folder": "New files in this folder are read in automatically, e.g. /media/radiacode. Home Assistant already allows access to the media folder; other folders must be listed under allowlist_external_dirs."
+        }
+      }
+    },
+    "error": {
+      "folder_not_allowed": "Home Assistant is not allowed to access this folder. Use a folder under /media or add it to allowlist_external_dirs."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "analysis": {
+        "name": "Analysis"
+      },
+      "live": {
+        "name": "Live analysis"
+      },
+      "gain": {
+        "name": "Energy correction"
+      },
+      "measurement": {
+        "name": "Measurement"
+      },
+      "background": {
+        "name": "Background measuring time"
+      },
+      "radon": {
+        "name": "Radon progeny"
+      },
+      "detector": {
+        "name": "Detector condition",
+        "state": {
+          "ok": "OK",
+          "resolution": "Resolution degraded",
+          "drift": "Energy scale deviates"
+        }
+      },
+      "dose_rate": {
+        "name": "Dose rate"
+      },
+      "count_rate": {
+        "name": "Count rate"
+      },
+      "accumulated_dose": {
+        "name": "Accumulated dose"
+      },
+      "hardness": {
+        "name": "Radiation hardness"
+      },
+      "battery": {
+        "name": "Battery"
+      },
+      "temperature": {
+        "name": "Temperature"
+      },
+      "dose_counter": {
+        "name": "Dose counter"
+      },
+      "count_rate_cpm": {
+        "name": "Count rate (cpm)"
+      },
+      "dose_rate_urem_h": {
+        "name": "Dose rate (µrem/h)"
+      },
+      "accumulated_dose_urem": {
+        "name": "Accumulated dose (µrem)"
+      },
+      "sipm_bias_mv": {
+        "name": "SiPM bias voltage"
+      },
+      "mcu_temperature": {
+        "name": "MCU temperature"
+      },
+      "mcu_vref_mv": {
+        "name": "MCU reference voltage"
+      },
+      "monitoring_status": {
+        "name": "Monitoring status",
+        "state": {
+          "disabled": "Bluetooth disconnected",
+          "waiting_for_advertisement": "Waiting for Bluetooth advertisement",
+          "reconnecting": "Reconnecting",
+          "waiting_for_measurement": "Waiting for first measurement",
+          "live": "Live",
+          "cached": "Using cached readings",
+          "stale": "Readings expired"
+        },
+        "state_attributes": {
+          "ble_connected": {
+            "name": "Bluetooth connected"
+          },
+          "measurement_available": {
+            "name": "Measurement available"
+          },
+          "last_sample_at": {
+            "name": "Last accepted measurement (UTC)"
+          },
+          "active_connection_source_name": {
+            "name": "Active Bluetooth adapter or proxy"
+          },
+          "active_connection_source": {
+            "name": "Bluetooth source ID"
+          },
+          "connection_source_evidence": {
+            "name": "Bluetooth source evidence"
+          },
+          "connection_route_id": {
+            "name": "Route ID"
+          },
+          "connection_count": {
+            "name": "Successful connections"
+          },
+          "last_poll_duration": {
+            "name": "Last poll duration (seconds)"
+          },
+          "last_error": {
+            "name": "Last polling error"
+          }
+        }
+      },
+      "signal_strength": {
+        "name": "Signal strength"
+      },
+      "dose_rate_quality": {
+        "name": "Dose rate quality",
+        "state": {
+          "normal": "Normal",
+          "reduced": "Reduced"
+        }
+      },
+      "count_rate_quality": {
+        "name": "Count rate quality",
+        "state": {
+          "normal": "Normal",
+          "reduced": "Reduced"
+        }
+      },
+      "detector_temperature_status": {
+        "name": "Detector temperature status",
+        "state": {
+          "normal": "Normal",
+          "low": "Too cold",
+          "high": "Too warm"
+        }
+      },
+      "dose_rate_alarm": {
+        "name": "Dose rate alarm",
+        "state": {
+          "none": "No alarm",
+          "l1": "Level 1 alarm",
+          "l2": "Level 2 alarm"
+        }
+      },
+      "count_rate_alarm": {
+        "name": "Count rate alarm",
+        "state": {
+          "none": "No alarm",
+          "l1": "Level 1 alarm",
+          "l2": "Level 2 alarm"
+        }
+      },
+      "accumulated_dose_alarm": {
+        "name": "Accumulated dose alarm",
+        "state": {
+          "none": "No alarm",
+          "l1": "Level 1 alarm",
+          "l2": "Level 2 alarm"
+        }
+      },
+      "spectrum": {
+        "name": "Spectrum"
+      }
+    },
+    "binary_sensor": {
+      "artificial": {
+        "name": "Artificial nuclide detected"
+      },
+      "alarm": {
+        "name": "Alarm threshold reached"
+      },
+      "radon_high": {
+        "name": "Radon elevated"
+      },
+      "connectivity": {
+        "name": "Bluetooth connected"
+      }
+    },
+    "switch": {
+      "connection": {
+        "name": "Connection"
+      },
+      "sound_on": {
+        "name": "Sound"
+      },
+      "vibro_on": {
+        "name": "Vibration"
+      },
+      "display_on": {
+        "name": "Display"
+      },
+      "display_backlight_on": {
+        "name": "Backlight"
+      }
+    },
+    "number": {
+      "display_brightness": {
+        "name": "Display brightness"
+      },
+      "dr_alarm_level1": {
+        "name": "Dose rate alarm level 1"
+      },
+      "dr_alarm_level2": {
+        "name": "Dose rate alarm level 2"
+      },
+      "ds_alarm_level1": {
+        "name": "Accumulated dose alarm level 1"
+      },
+      "ds_alarm_level2": {
+        "name": "Accumulated dose alarm level 2"
+      },
+      "cr_alarm_level1": {
+        "name": "Count rate alarm level 1"
+      },
+      "cr_alarm_level2": {
+        "name": "Count rate alarm level 2"
+      }
+    },
+    "select": {
+      "display_direction": {
+        "name": "Display orientation",
+        "state": {
+          "auto": "Automatic",
+          "right": "Right",
+          "left": "Left"
+        }
+      },
+      "display_off_time": {
+        "name": "Display off after",
+        "state": {
+          "5s": "5 s",
+          "10s": "10 s",
+          "15s": "15 s",
+          "30s": "30 s"
+        }
+      }
+    },
+    "button": {
+      "dose_reset": {
+        "name": "Reset accumulated dose"
+      },
+      "spectrum_reset": {
+        "name": "Reset spectrum"
+      }
+    }
+  },
+  "services": {
+    "start_measurement": {
+      "name": "Start measurement",
+      "description": "Starts a sample measurement. Only what exceeds the background is analyzed – without resetting the spectrum on the device.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "Sample name"
+        },
+        "duration": {
+          "name": "Duration",
+          "description": "The measurement ends by itself after this time (empty: until stopped)"
+        },
+        "mass": {
+          "name": "Mass",
+          "description": "Mass of the sample in grams, for the activity in Bq/kg (for a calibration measurement: mass of the potassium chloride)"
+        },
+        "geometry": {
+          "name": "Calibration",
+          "description": "Name of the calibration for Bq/kg, as given in the calibration measurement"
+        },
+        "calibration": {
+          "name": "Calibration measurement",
+          "description": "Measurement with potassium chloride that creates a calibration for Bq/kg – enter the mass for it"
+        },
+        "potassium": {
+          "name": "Potassium content",
+          "description": "Potassium share of the calibration material in percent (pure potassium chloride: 52.4)"
+        },
+        "entry_id": {
+          "name": "Device",
+          "description": "Only needed with several devices"
+        }
+      }
+    },
+    "stop_measurement": {
+      "name": "Stop measurement",
+      "description": "Stops the running measurement and saves the result.",
+      "fields": {
+        "entry_id": {
+          "name": "Device",
+          "description": "Only needed with several devices"
+        }
+      }
+    },
+    "cancel_measurement": {
+      "name": "Discard measurement",
+      "description": "Cancels the running measurement without saving.",
+      "fields": {
+        "entry_id": {
+          "name": "Device",
+          "description": "Only needed with several devices"
+        }
+      }
+    },
+    "reset_background": {
+      "name": "Start a new background",
+      "description": "Starts a new background, e.g. after moving the device. The current background is kept as the previous background.",
+      "fields": {
+        "entry_id": {
+          "name": "Device",
+          "description": "Only needed with several devices"
+        }
+      }
+    },
+    "create_report": {
+      "name": "Create measurement report",
+      "description": "Saves the measurement report of a sample measurement as a PDF in the media folder under radiacode_analysis/reports.",
+      "fields": {
+        "measurement_id": {
+          "name": "Measurement",
+          "description": "ID of the measurement (empty: the latest)"
+        },
+        "language": {
+          "name": "Language",
+          "description": "Language of the report (empty: language of Home Assistant)"
+        },
+        "entry_id": {
+          "name": "Device",
+          "description": "Only needed with several devices"
+        }
+      }
+    },
+    "get_spectrum": {
+      "name": "Get spectrum",
+      "description": "Reads the gamma spectrum from the device and returns the counts per channel with the energy calibration.",
+      "fields": {
+        "accumulated": {
+          "name": "Accumulated spectrum",
+          "description": "Return the long-term accumulated spectrum of the device instead of the spectrum since the last reset."
+        },
+        "address": {
+          "name": "Bluetooth address",
+          "description": "Only needed with several Radiacode devices."
+        }
+      }
+    }
+  },
+  "issues": {
+    "old_integration": {
+      "title": "Take over the old Radiacode integration",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Take over the Radiacode integration",
+            "description": "The integration “{name}” is still set up. Radiacode Analysis now connects to the device via Bluetooth by itself, and two integrations cannot be connected at the same time.\n\nTaking over moves the existing entities with their entity IDs, their history and your customizations to Radiacode Analysis. The old integration is removed afterwards. You can then delete its files in the Marketplace."
+          }
+        }
+      }
+    }
+  }
+}

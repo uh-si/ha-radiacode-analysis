@@ -1,0 +1,86 @@
+start_measurement:
+  fields:
+    name:
+      selector:
+        text:
+    duration:
+      example: 1800
+      selector:
+        number:
+          min: 10
+          max: 604800
+          unit_of_measurement: s
+          mode: box
+    mass:
+      example: 500
+      selector:
+        number:
+          min: 1
+          max: 100000
+          step: 0.1
+          unit_of_measurement: g
+          mode: box
+    geometry:
+      selector:
+        text:
+    calibration:
+      default: false
+      selector:
+        boolean:
+    potassium:
+      default: 52.4
+      selector:
+        number:
+          min: 0.1
+          max: 100
+          step: 0.1
+          unit_of_measurement: "%"
+          mode: box
+    entry_id:
+      selector:
+        config_entry:
+          integration: radiacode_analysis
+stop_measurement:
+  fields:
+    entry_id:
+      selector:
+        config_entry:
+          integration: radiacode_analysis
+cancel_measurement:
+  fields:
+    entry_id:
+      selector:
+        config_entry:
+          integration: radiacode_analysis
+reset_background:
+  fields:
+    entry_id:
+      selector:
+        config_entry:
+          integration: radiacode_analysis
+create_report:
+  fields:
+    measurement_id:
+      selector:
+        text:
+    language:
+      selector:
+        select:
+          options:
+            - label: "Deutsch"
+              value: "de"
+            - label: "English"
+              value: "en"
+    entry_id:
+      selector:
+        config_entry:
+          integration: radiacode_analysis
+get_spectrum:
+  fields:
+    accumulated:
+      default: false
+      selector:
+        boolean:
+    address:
+      selector:
+        text:

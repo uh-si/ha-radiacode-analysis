@@ -1,0 +1,62 @@
+name: Release-ZIP
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release-Tag, an das die ZIP angehängt werden soll (z. B. 1.2.0)"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  zip:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Code des Releases holen
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - name: Dateien und Version prüfen
+        run: |
+          set -e
+          D=custom_components/radiacode_analysis
+          for f in manifest.json __init__.py const.py nuclides.json.gz library.json frontend/radiacode-analyse-card.js translations/de.json translations/en.json brand/icon.png device/coordinator.py device/radiacode_ble/protocol.py LICENSES/NOTICE.md LICENSES/MIT-Bryan-Fleming.txt LICENSES/LGPL-2.1.txt; do
+            test -f "$D/$f" || { echo "::error::Datei fehlt: $D/$f"; exit 1; }
+          done
+          V=$(python3 -c "import json; print(json.load(open('$D/manifest.json'))['version'])")
+          C=$(python3 -c "import re; print(re.search(r'VERSION = \"([^\"]+)\"', open('$D/const.py').read()).group(1))")
+          if [ "$V" != "$TAG" ] || [ "$C" != "$TAG" ]; then
+            echo "::error::Version im Manifest ($V) bzw. const.py ($C) passt nicht zum Release-Tag $TAG"; exit 1
+          fi
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+
+      - name: Tests mit Home Assistant 2026.10.4 und 2026.12.3 (ohne Erfolg keine ZIP)
+        run: |
+          set -e
+          for req in requirements.txt requirements-current.txt; do
+            python -m venv "/tmp/venv-$req"
+            "/tmp/venv-$req/bin/pip" install -q -r "test/$req"
+            PYTHON="/tmp/venv-$req/bin/python" test/run_tests.sh
+          done
+
+      - name: ZIP bauen (Inhalt des Integrations-Ordners)
+        run: |
+          set -e
+          cd custom_components/radiacode_analysis
+          find . -name __pycache__ -prune -exec rm -rf {} +
+          zip -r -X "$GITHUB_WORKSPACE/radiacode_analysis.zip" .
+          unzip -l "$GITHUB_WORKSPACE/radiacode_analysis.zip" | tail -1
+
+      - name: An das Release anhängen
+        run: gh release upload "$TAG" radiacode_analysis.zip --clobber --repo "$GITHUB_REPOSITORY"

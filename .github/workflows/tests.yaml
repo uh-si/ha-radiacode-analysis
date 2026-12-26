@@ -1,0 +1,33 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Home Assistant ${{ matrix.ha }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - ha: "2026.10.4"
+            requirements: test/requirements.txt
+          - ha: "2026.12.3"
+            requirements: test/requirements-current.txt
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - name: Testumgebung installieren
+        run: pip install -q -r ${{ matrix.requirements }}
+      - name: Kommentare, Übersetzungen, Analyse und Home-Assistant-Lebenszyklus prüfen
+        run: test/run_tests.sh
