@@ -148,7 +148,7 @@ actions:
 
 Alles bleibt in deinem Home Assistant: Das Gerät wird lokal per Bluetooth abgefragt; Spektren, Messungen, Importe und Strecken werden lokal ausgewertet und gespeichert. Es gibt kein Cloud-Konto; die Nuklid-Datenbank und die Kartensoftware (Leaflet) sind in der Erweiterung enthalten. Ins Internet geht es nur hier:
 
-- **Kartenbilder:** Öffnest du den Tab **Karte**, lädt dein Browser die Kartenbilder von OpenStreetMap bzw. CARTO. Der Kartendienst sieht dabei den Kartenausschnitt, deine IP-Adresse und die Adresse deines Home Assistant ohne Pfad (das verlangen die Nutzungsregeln von OpenStreetMap). Die Strecken selbst verlassen Home Assistant nicht.
+- **Kartenbilder:** Öffnest du den Tab **Karte**, lädt dein Browser die Kartenbilder von OpenStreetMap (die dunkle Karte ist dieselbe Karte, im Browser eingefärbt). Der Kartendienst sieht dabei den Kartenausschnitt, deine IP-Adresse und die Adresse deines Home Assistant ohne Pfad (das verlangen die Nutzungsregeln von OpenStreetMap). Die Strecken selbst verlassen Home Assistant nicht.
 - **BfS-Vergleich:** nur wenn du ihn einschaltest. Home Assistant ruft dann alle 30 Minuten die öffentlichen Messwerte des Bundesamts für Strahlenschutz ab. Dein Standort wird nicht übertragen – die nächste Messstelle (höchstens 50 km entfernt) wird in Home Assistant bestimmt.
 - **Upload-Adresse:** Die Adresse für den Kurzbefehl ist ein Webhook von Home Assistant. Sie ist geheim und lässt sich in der Karte jederzeit neu erzeugen. Wer sie kennt, kann nur Dateien importieren.
 
@@ -318,7 +318,7 @@ actions:
 
 Everything stays in your Home Assistant: the device is read locally via Bluetooth; spectra, measurements, imports and tracks are analyzed and stored locally. There is no cloud account; the nuclide database and the map software (Leaflet) are included in the integration. The internet is only used here:
 
-- **Map images:** when you open the **Map** tab, your browser loads the map images from OpenStreetMap or CARTO. The map service sees the map area, your IP address and the address of your Home Assistant without a path (required by the OpenStreetMap usage policy). The tracks themselves do not leave Home Assistant.
+- **Map images:** when you open the **Map** tab, your browser loads the map images from OpenStreetMap (the dark map is the same map, recolored in the browser). The map service sees the map area, your IP address and the address of your Home Assistant without a path (required by the OpenStreetMap usage policy). The tracks themselves do not leave Home Assistant.
 - **BfS comparison:** only if you turn it on. Home Assistant then fetches the public readings of the German Federal Office for Radiation Protection every 30 minutes. Your location is not sent – the nearest station (at most 50 km away) is determined in Home Assistant.
 - **Upload address:** the address for the shortcut is a Home Assistant webhook. It is secret and can be renewed at any time in the card. Anyone who knows it can only import files.
 

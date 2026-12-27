@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  const VERSION = "2.1.1";
+  const VERSION = "2.1.2";
   const TAG = "radiacode-analyse-card";
   if (customElements.get(TAG)) return;
   const D = "radiacode_analysis";
@@ -274,7 +274,7 @@
       "k.ios_steps": "<ol><li>App <b>Kurzbefehle</b> öffnen, mit <b>+</b> einen neuen Kurzbefehl anlegen und „An Radiacode Analyse“ nennen.</li><li>Auf <b>ⓘ</b> tippen und <b>Im Share-Sheet anzeigen</b> einschalten.</li><li>Aktion <b>Inhalte von URL abrufen</b> hinzufügen: die kopierte Adresse einsetzen, Methode <b>POST</b>, Anfragetext <b>Formular</b>, ein Feld vom Typ <b>Datei</b> mit dem Schlüssel <b>file</b> und dem Wert <b>Kurzbefehleingabe</b>.</li><li>Aktion <b>Hinweis zeigen</b> hinzufügen und als Text <b>Inhalte von URL</b> wählen – so erscheint nach dem Import die Rückmeldung.</li><li>In der Radiacode-App eine Strecke öffnen → <b>Teilen</b> → <b>An Radiacode Analyse</b>.</li></ol>",
       "k.android_title": "Android: App „HTTP Shortcuts“ einrichten (einmalig)",
       "k.android_steps": "<ol><li>Die kostenlose App <b>HTTP Shortcuts</b> installieren (Google Play oder F-Droid).</li><li>Neuen Shortcut anlegen, Name „An Radiacode Analyse“, Methode <b>POST</b>, als URL die kopierte Adresse.</li><li>Unter <b>Request Body / Parameters</b> den Typ <b>Parameters (form-data)</b> wählen und einen Parameter vom Typ <b>Single File</b> mit dem Schlüssel <b>file</b> anlegen.</li><li>In der Radiacode-App eine Strecke teilen → <b>HTTP Shortcuts</b> („Send to…“) → <b>An Radiacode Analyse</b>. Die Antwort erscheint als Meldung.</li></ol><p>Alternativ: Dateien mit Syncthing o. ä. in den Ordner für den automatischen Import legen.</p>",
-      "k.privacy": "Die Strecken bleiben in Home Assistant. Nur die Kartenbilder werden von OpenStreetMap bzw. CARTO geladen.",
+      "k.privacy": "Die Strecken bleiben in Home Assistant. Nur die Kartenbilder werden von OpenStreetMap geladen.",
       "k.open_map": "Auf der Karte zeigen",
       "k.dup": "schon vorhanden", "k.points": "Messpunkte",
       "k.layer_osm": "Straßenkarte",
@@ -540,7 +540,7 @@
       "k.ios_steps": "<ol><li>Open the <b>Shortcuts</b> app, create a new shortcut with <b>+</b> and name it “To Radiacode Analysis”.</li><li>Tap <b>ⓘ</b> and turn on <b>Show in Share Sheet</b>.</li><li>Add the action <b>Get Contents of URL</b>: paste the copied address, method <b>POST</b>, request body <b>Form</b>, one field of type <b>File</b> with the key <b>file</b> and the value <b>Shortcut Input</b>.</li><li>Add the action <b>Show Alert</b> and choose <b>Contents of URL</b> as its text – this shows the feedback after the import.</li><li>In the Radiacode app, open a track → <b>Share</b> → <b>To Radiacode Analysis</b>.</li></ol>",
       "k.android_title": "Android: set up the “HTTP Shortcuts” app (once)",
       "k.android_steps": "<ol><li>Install the free app <b>HTTP Shortcuts</b> (Google Play or F-Droid).</li><li>Create a new shortcut named “To Radiacode Analysis”, method <b>POST</b>, with the copied address as URL.</li><li>Under <b>Request Body / Parameters</b>, choose the type <b>Parameters (form-data)</b> and add a parameter of type <b>Single File</b> with the key <b>file</b>.</li><li>In the Radiacode app, share a track → <b>HTTP Shortcuts</b> (“Send to…”) → <b>To Radiacode Analysis</b>. The answer appears as a message.</li></ol><p>Alternatively: put the files into the folder for automatic import with Syncthing or similar.</p>",
-      "k.privacy": "The tracks stay in Home Assistant. Only the map images are loaded from OpenStreetMap or CARTO.",
+      "k.privacy": "The tracks stay in Home Assistant. Only the map images are loaded from OpenStreetMap.",
       "k.open_map": "Show on the map",
       "k.dup": "already there", "k.points": "measuring points",
       "k.layer_osm": "Street map",
@@ -967,6 +967,7 @@
   .lib button small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
   .map{position:relative;z-index:0;isolation:isolate;height:460px;border-radius:8px;overflow:hidden;background:#0f1418;border:1px solid var(--line)}
   .map .leaflet-container{background:#0f1418}
+  .map .kdark{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9) saturate(.6)}
   .legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12.5px;color:var(--mut);margin-top:8px;align-items:center}
   .legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:4px;vertical-align:-1px}
   .cls{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--panel2);min-width:80px}
@@ -2169,8 +2170,8 @@
       map.on("mouseout blur", () => map.scrollWheelZoom.disable());
       const osm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, referrerPolicy: "strict-origin-when-cross-origin",
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' });
-      const dark = L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", { maxZoom: 20, subdomains: "abcd", referrerPolicy: "strict-origin-when-cross-origin",
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>' });
+      const dark = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, referrerPolicy: "strict-origin-when-cross-origin", className: "kdark",
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' });
       (this._view.mapLayer === "dark" ? dark : osm).addTo(map);
       L.control.layers({ [t("k.layer_osm")]: osm, [t("k.layer_dark")]: dark }, null, { position: "topright" }).addTo(map);
       map.on("baselayerchange", (e) => { this._view.mapLayer = e.layer === dark ? "dark" : "osm"; });

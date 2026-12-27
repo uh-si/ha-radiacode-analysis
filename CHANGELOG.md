@@ -1,5 +1,17 @@
 # Changelog / Änderungsprotokoll
 
+## 2.1.2 – 27.12.2026
+
+### Behoben
+
+- **Dunkle Karte:** Der Kartendienst CARTO lieferte nur noch den Hinweis „API KEY REQUIRED“. Die dunkle Karte ist jetzt die Karte von OpenStreetMap, im Browser dunkel eingefärbt – ohne weiteren Anbieter.
+
+### English
+
+#### Fixed
+
+- **Dark map:** the CARTO map service only returned an “API KEY REQUIRED” notice. The dark map is now the OpenStreetMap map, recolored dark in the browser – without any other provider.
+
 ## 2.1.1 – 27.12.2026
 
 ### Behoben

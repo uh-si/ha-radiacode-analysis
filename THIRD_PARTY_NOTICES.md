@@ -43,9 +43,9 @@ The folder `custom_components/radiacode_analysis/frontend/leaflet/` contains **L
 - Quelle / Source: https://leafletjs.com – https://github.com/Leaflet/Leaflet
 - Lizenz / License: BSD 2-Clause – Copyright (c) 2010-2023 Volodymyr Agafonkin, Copyright (c) 2010-2011 CloudMade – [LICENSES/BSD-2-Leaflet.txt](LICENSES/BSD-2-Leaflet.txt)
 
-Die Kartenbilder werden im Browser von OpenStreetMap bzw. CARTO geladen und nicht mitgeliefert: Kartendaten © OpenStreetMap-Mitwirkende ([ODbL](https://www.openstreetmap.org/copyright)), dunkle Karte © [CARTO](https://carto.com/attributions). Die Werbebilder `images/map.png` und `images/en/map.png` zeigen Kartenausschnitte © OpenStreetMap-Mitwirkende mit Beispieldaten.
+Die Kartenbilder werden im Browser von OpenStreetMap geladen und nicht mitgeliefert: Kartendaten © OpenStreetMap-Mitwirkende ([ODbL](https://www.openstreetmap.org/copyright)). Die dunkle Karte ist dieselbe Karte, im Browser eingefärbt. Die Werbebilder `images/map.png` und `images/en/map.png` zeigen Kartenausschnitte © OpenStreetMap-Mitwirkende mit Beispieldaten.
 
-The map images are loaded in the browser from OpenStreetMap or CARTO and are not included: map data © OpenStreetMap contributors ([ODbL](https://www.openstreetmap.org/copyright)), dark map © [CARTO](https://carto.com/attributions). The promotional images `images/map.png` and `images/en/map.png` show map sections © OpenStreetMap contributors with sample data.
+The map images are loaded in the browser from OpenStreetMap and are not included: map data © OpenStreetMap contributors ([ODbL](https://www.openstreetmap.org/copyright)). The dark map is the same map, recolored in the browser. The promotional images `images/map.png` and `images/en/map.png` show map sections © OpenStreetMap contributors with sample data.
 
 ## BfS-Messwerte / BfS measurements
 
