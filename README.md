@@ -42,7 +42,7 @@
 - **Spektrogramm:** Ansicht von 1 Stunde bis 30 Tage, aufbewahrt werden 90 Tage (einstellbar). Die Ansicht „Veränderung“ zeigt jede Änderung der Spektrumsform – eine Quelle als hellen Streifen bei ihren Linien, Radon nach Regen bei 352 und 609 keV.
 - **Import aus der Radiacode-App:** Spektren (XML, CSV), Spektrogramme (.rcspg, auch das JSON-Format der iOS-App), Strecken (.rctrk, GPX) und ZIP-Archive – per Dateiauswahl, Ziehen und Ablegen oder **automatisch aus einem Ordner**, z. B. `/media/radiacode`.
 - **Gespeichertes Spektrum als Hintergrund** – wie in der App: aus einem Import, einem gespeicherten Spektrum oder einer Probenmessung, **fest** oder **als Startwert** zum Weitersammeln. Der vorherige Hintergrund bleibt erhalten und lässt sich zurückholen.
-- **Nuklid-Datenbank:** 4.072 Nuklide mit 110.517 Gamma- und Röntgenlinien, Zerfallsketten und Halbwertszeiten – offline.
+- **Lexikon:** 91 Steckbriefe zu praxisrelevanten Nukliden – Vorkommen, Verwendung, Aussehen im Radiacode-Spektrum, Verwechslungsgefahren, Einordnung und Schutz, mit Quellen. Dazu die Datenbank mit 4.072 Nukliden und 110.516 Gamma- und Röntgenlinien zum Suchen nach Name oder Energie – offline.
 - **Zweisprachig:** Karte, Sensoren, Meldungen und Protokolle auf Deutsch oder Englisch – automatisch nach der Sprache von Home Assistant.
 
 ![Funktionen](https://raw.githubusercontent.com/uh-si/ha-radiacode-analysis/main/images/features.png)
@@ -52,6 +52,8 @@
 ![Verlauf und Importe](https://raw.githubusercontent.com/uh-si/ha-radiacode-analysis/main/images/history.png)
 
 ![Strecken auf der Karte](https://raw.githubusercontent.com/uh-si/ha-radiacode-analysis/main/images/map.png)
+
+![Lexikon](https://raw.githubusercontent.com/uh-si/ha-radiacode-analysis/main/images/lexikon.png)
 
 ## Voraussetzungen
 
@@ -146,7 +148,7 @@ actions:
 
 ## Datenschutz & Internetzugriff
 
-Alles bleibt in deinem Home Assistant: Das Gerät wird lokal per Bluetooth abgefragt; Spektren, Messungen, Importe und Strecken werden lokal ausgewertet und gespeichert. Es gibt kein Cloud-Konto; die Nuklid-Datenbank und die Kartensoftware (Leaflet) sind in der Erweiterung enthalten. Ins Internet geht es nur hier:
+Alles bleibt in deinem Home Assistant: Das Gerät wird lokal per Bluetooth abgefragt; Spektren, Messungen, Importe und Strecken werden lokal ausgewertet und gespeichert. Es gibt kein Cloud-Konto; die Nuklid-Datenbank, das Lexikon und die Kartensoftware (Leaflet) sind in der Erweiterung enthalten. Ins Internet geht es nur hier:
 
 - **Kartenbilder:** Öffnest du den Tab **Karte**, lädt dein Browser die Kartenbilder von OpenStreetMap (die dunkle Karte ist dieselbe Karte, im Browser eingefärbt). Der Kartendienst sieht dabei den Kartenausschnitt, deine IP-Adresse und die Adresse deines Home Assistant ohne Pfad (das verlangen die Nutzungsregeln von OpenStreetMap). Die Strecken selbst verlassen Home Assistant nicht.
 - **BfS-Vergleich:** nur wenn du ihn einschaltest. Home Assistant ruft dann alle 30 Minuten die öffentlichen Messwerte des Bundesamts für Strahlenschutz ab. Dein Standort wird nicht übertragen – die nächste Messstelle (höchstens 50 km entfernt) wird in Home Assistant bestimmt.
@@ -210,7 +212,7 @@ Dies ist ein Community-Projekt. Es wird nicht vom Home-Assistant-Projekt erstell
 - **Spectrogram:** views from 1 hour to 30 days, stored for 90 days (adjustable). The “Change” view shows every change in the shape of the spectrum – a source as a bright stripe at its lines, radon after rain at 352 and 609 keV.
 - **Import from the Radiacode app:** spectra (XML, CSV), spectrograms (.rcspg, including the JSON format of the iOS app), tracks (.rctrk, GPX) and ZIP archives – via the file picker, drag and drop or **automatically from a folder**, for example `/media/radiacode`.
 - **Saved spectrum as background** – as in the app: from an import, a saved spectrum or a sample measurement, **fixed** or **as a starting point** that keeps collecting. The previous background is kept and can be restored.
-- **Nuclide database:** 4,072 nuclides with 110,517 gamma and X-ray lines, decay chains and half-lives – offline.
+- **Encyclopedia:** 91 entries on practically relevant nuclides – occurrence, uses, appearance in the Radiacode spectrum, possible confusions, context and protection, with sources. Plus the database with 4,072 nuclides and 110,516 gamma and X-ray lines to search by name or energy – offline.
 - **Bilingual:** card, sensors, messages and reports in English or German – chosen automatically from the Home Assistant language.
 
 ![Features](https://raw.githubusercontent.com/uh-si/ha-radiacode-analysis/main/images/en/features.png)
@@ -220,6 +222,8 @@ Dies ist ein Community-Projekt. Es wird nicht vom Home-Assistant-Projekt erstell
 ![History and imports](https://raw.githubusercontent.com/uh-si/ha-radiacode-analysis/main/images/en/history.png)
 
 ![Tracks on the map](https://raw.githubusercontent.com/uh-si/ha-radiacode-analysis/main/images/en/map.png)
+
+![Encyclopedia](https://raw.githubusercontent.com/uh-si/ha-radiacode-analysis/main/images/en/lexikon.png)
 
 ### Requirements
 
@@ -255,7 +259,7 @@ tab: analyse        # start tab: live | analyse | labor | messung | verlauf | ka
 entry_id: 01J…      # only with several devices: entry ID of the Radiacode Analysis to show
 ```
 
-The tab names are internal identifiers: `live` = Live, `analyse` = Analysis, `labor` = Spectrum lab, `messung` = Measure sample, `verlauf` = History, `karte` = Map, `importe` = Imports, `datenbank` = Nuclide database, `geraet` = Device.
+The tab names are internal identifiers: `live` = Live, `analyse` = Analysis, `labor` = Spectrum lab, `messung` = Measure sample, `verlauf` = History, `karte` = Map, `importe` = Imports, `datenbank` = Encyclopedia, `geraet` = Device.
 
 #### Automations
 
@@ -316,7 +320,7 @@ actions:
 
 ### Privacy & internet access
 
-Everything stays in your Home Assistant: the device is read locally via Bluetooth; spectra, measurements, imports and tracks are analyzed and stored locally. There is no cloud account; the nuclide database and the map software (Leaflet) are included in the integration. The internet is only used here:
+Everything stays in your Home Assistant: the device is read locally via Bluetooth; spectra, measurements, imports and tracks are analyzed and stored locally. There is no cloud account; the nuclide database, the encyclopedia and the map software (Leaflet) are included in the integration. The internet is only used here:
 
 - **Map images:** when you open the **Map** tab, your browser loads the map images from OpenStreetMap (the dark map is the same map, recolored in the browser). The map service sees the map area, your IP address and the address of your Home Assistant without a path (required by the OpenStreetMap usage policy). The tracks themselves do not leave Home Assistant.
 - **BfS comparison:** only if you turn it on. Home Assistant then fetches the public readings of the German Federal Office for Radiation Protection every 30 minutes. Your location is not sent – the nearest station (at most 50 km away) is determined in Home Assistant.
@@ -346,6 +350,6 @@ This is a community project. It is not made, tested or supported by the Home Ass
 
 [MIT](LICENSE) – © 2026 U. Hartung.
 
-Die Bluetooth-Anbindung beruht auf [ha-radiacode](https://github.com/303Bryan/ha-radiacode) von Bryan Fleming, das wiederum auf den Protokoll-Arbeiten von Maxim Andreev ([cdump/radiacode](https://github.com/cdump/radiacode)) und Markus Geiger ([mkgeiger/RadiaCode](https://github.com/mkgeiger/RadiaCode)) aufbaut – alle unter der MIT-Lizenz. Die Nukliddaten (`nuclides.json.gz`) stammen aus SandiaDecay und stehen unter der LGPL v2.1. Die Karte nutzt [Leaflet](https://leafletjs.com) (BSD-2-Clause) und Kartenbilder von © OpenStreetMap-Mitwirkenden; die Daten der BfS-Messstellen stehen unter der Datenlizenz Deutschland – Namensnennung – Version 2.0. Details und Lizenztexte: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) und [LICENSES](LICENSES/).
+Die Bluetooth-Anbindung beruht auf [ha-radiacode](https://github.com/303Bryan/ha-radiacode) von Bryan Fleming, das wiederum auf den Protokoll-Arbeiten von Maxim Andreev ([cdump/radiacode](https://github.com/cdump/radiacode)) und Markus Geiger ([mkgeiger/RadiaCode](https://github.com/mkgeiger/RadiaCode)) aufbaut – alle unter der MIT-Lizenz. Die Nukliddaten (`nuclides.json.gz`) stammen aus SandiaDecay und stehen unter der LGPL v2.1; eine Linie ist korrigiert (siehe THIRD_PARTY_NOTICES.md). Die Karte nutzt [Leaflet](https://leafletjs.com) (BSD-2-Clause) und Kartenbilder von © OpenStreetMap-Mitwirkenden; die Daten der BfS-Messstellen stehen unter der Datenlizenz Deutschland – Namensnennung – Version 2.0. Details und Lizenztexte: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) und [LICENSES](LICENSES/).
 
-The Bluetooth connection is based on [ha-radiacode](https://github.com/303Bryan/ha-radiacode) by Bryan Fleming, which in turn builds on the protocol work of Maxim Andreev ([cdump/radiacode](https://github.com/cdump/radiacode)) and Markus Geiger ([mkgeiger/RadiaCode](https://github.com/mkgeiger/RadiaCode)) – all under the MIT license. The nuclide data (`nuclides.json.gz`) comes from SandiaDecay and is licensed under the LGPL v2.1. The map uses [Leaflet](https://leafletjs.com) (BSD-2-Clause) and map images © OpenStreetMap contributors; the data of the BfS measuring stations is licensed under the Data licence Germany – attribution – version 2.0. Details and license texts: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and [LICENSES](LICENSES/).
+The Bluetooth connection is based on [ha-radiacode](https://github.com/303Bryan/ha-radiacode) by Bryan Fleming, which in turn builds on the protocol work of Maxim Andreev ([cdump/radiacode](https://github.com/cdump/radiacode)) and Markus Geiger ([mkgeiger/RadiaCode](https://github.com/mkgeiger/RadiaCode)) – all under the MIT license. The nuclide data (`nuclides.json.gz`) comes from SandiaDecay and is licensed under the LGPL v2.1; one line has been corrected (see THIRD_PARTY_NOTICES.md). The map uses [Leaflet](https://leafletjs.com) (BSD-2-Clause) and map images © OpenStreetMap contributors; the data of the BfS measuring stations is licensed under the Data licence Germany – attribution – version 2.0. Details and license texts: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and [LICENSES](LICENSES/).

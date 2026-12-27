@@ -11,5 +11,5 @@ done
 echo "::group::test_device"
 if PYTHONPATH=.. "$PY" -m pytest -q -p no:cacheprovider -p no:homeassistant -p no:pytest_homeassistant -p no:respx -c device/pytest.ini --rootdir=device --confcutdir=device device; then echo "::endgroup::"; else echo "::endgroup::"; echo "::error::test_device fehlgeschlagen"; rc=1; fi
 echo "::group::test_ha"
-if "$PY" -m pytest -q -c pytest.ini test_ha.py test_edge.py test_features.py test_merge.py test_v21.py; then echo "::endgroup::"; else echo "::endgroup::"; echo "::error::test_ha fehlgeschlagen"; rc=1; fi
+if "$PY" -m pytest -q -c pytest.ini test_ha.py test_edge.py test_features.py test_merge.py test_v21.py test_wiki.py; then echo "::endgroup::"; else echo "::endgroup::"; echo "::error::test_ha fehlgeschlagen"; rc=1; fi
 exit $rc

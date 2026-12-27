@@ -4,6 +4,7 @@ import sys
 import xml.etree.ElementTree as ET
 
 MIN_LINE = 1e-5
+DROP = {"Pa234m": [43.5]}
 
 
 def sig(v, n=5):
@@ -46,6 +47,9 @@ def build(src):
                     if y > 0:
                         pos[parent] = pos.get(parent, 0.0) + y
             el.clear()
+    for k, es in DROP.items():
+        for e in es:
+            lines.get(k, {}).pop(e, None)
     lines = {k: [[e, sig(i)] for e, i in sorted(v.items())] for k, v in lines.items() if v}
     return {"source": "SandiaDecay (Sandia National Laboratories), derived from ENSDF", "nuclides": nuclides,
             "transitions": transitions, "lines": lines,

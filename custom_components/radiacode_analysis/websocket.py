@@ -109,10 +109,13 @@ def async_register(hass: HomeAssistant) -> None:
 
     async def detail(hass, msg):
         m = _mgr(hass, msg)
-        d = m.db.detail(msg["symbol"])
+        d = await hass.async_add_executor_job(m.db.detail, msg["symbol"])
         if d is None:
             raise LocalizedError("err.nuclide_not_found")
         return d
+
+    async def wiki_list(hass, msg):
+        return await hass.async_add_executor_job(_mgr(hass, msg).db.wiki_list)
 
     async def library(hass, msg):
         m = _mgr(hass, msg)
@@ -210,6 +213,7 @@ def async_register(hass: HomeAssistant) -> None:
         lookup)
     reg("nuclide_search", {vol.Required("query"): str}, search)
     reg("nuclide_detail", {vol.Required("symbol"): str}, detail)
+    reg("wiki_list", {}, wiki_list)
     reg("library", {}, library)
     reg("check", {vol.Required("symbol"): str, vol.Optional("source"): str}, check)
     reg("measurement_start", {vol.Optional("name"): str,

@@ -1,5 +1,33 @@
 # Changelog / Änderungsprotokoll
 
+## 2.2.0 – 27.12.2026
+
+### Neu
+
+- **Lexikon:** Der Tab „Nuklid-Datenbank“ heißt jetzt „Lexikon“. 91 Steckbriefe zu den Nukliden, die einem mit dem Radiacode in der Praxis begegnen – natürliche Zerfallsreihen, Medizin, Fallout und Kerntechnik, Alltag und Industrie, darunter alle Quellen der automatischen Auswertung. Jeder Steckbrief beschreibt Vorkommen, Verwendung, das Aussehen im Spektrum des Radiacode mit möglichen Verwechslungen sowie Einordnung und Schutz, mit Quellenangaben. Alle Zahlen sind gegen die Nukliddatenbank geprüft.
+- **Übersicht mit Filter:** Kategorien, Suche schon beim Tippen nach Name oder Symbol (auch ohne Umlaute, z. B. „Casium“ oder „Cs137“), Halbwertszeit und wichtigste Linien auf jeder Kachel. „In allen Nukliden suchen“ durchsucht weiterhin die ganze Datenbank, auch nach Energie.
+- **Verknüpfung:** In den Ergebnissen der Analyse führt „Im Lexikon ansehen“ direkt zum Steckbrief.
+
+### Geändert
+
+- **Nukliddatenbank:** Die Linie bei 43,5 keV von Protactinium-234m ist entfernt; sie war in den Quelldaten mit rund 1 % viel zu stark angegeben (ENSDF führt sie ohne Intensität). Die Datenbank enthält jetzt 110.516 Linien.
+- Kleine Anteile in den Linientabellen werden als „< 0,001 %“ statt „0,000 %“ angezeigt; Prozentwerte brechen auf dem Handy nicht mehr um.
+- Nukliddetails werden im Hintergrund geladen und bremsen Home Assistant nicht.
+
+### English
+
+#### New
+
+- **Encyclopedia:** the “Nuclide database” tab is now called “Encyclopedia”. 91 entries on the nuclides you meet with a Radiacode in practice – natural decay series, medicine, fallout and nuclear technology, everyday items and industry, including every source of the automatic analysis. Each entry describes occurrence, uses, how it looks in the Radiacode spectrum with possible confusions, and context and protection, with sources. All figures are checked against the nuclide database.
+- **Overview with filter:** categories, search while you type by name or symbol (e.g. “cesium”, “caesium” or “Cs137”), half-life and the most important lines on every tile. “Search all nuclides” still searches the whole database, also by energy.
+- **Link:** in the analysis results, “View in the encyclopedia” leads straight to the entry.
+
+#### Changed
+
+- **Nuclide database:** the 43.5 keV line of protactinium-234m has been removed; the source data gave it as about 1 %, far too strong (ENSDF lists it without intensity). The database now contains 110,516 lines.
+- Small fractions in the line tables are shown as “< 0.001 %” instead of “0.000 %”; percentages no longer wrap on phones.
+- Nuclide details are loaded in the background and no longer slow down Home Assistant.
+
 ## 2.1.2 – 27.12.2026
 
 ### Behoben

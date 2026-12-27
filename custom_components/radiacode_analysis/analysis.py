@@ -419,7 +419,7 @@ class Analyzer:
                     rejected.append({**base, "reason": T("rej.small_low", e=main_line)})
                     continue
             conf = (len(det) - len(miss)) / len(det)
-            accepted.append({**base, "src": entry.get("src", ""), "src_en": entry.get("src_en", ""),
+            accepted.append({**base, "src": entry.get("src", ""), "src_en": entry.get("src_en", ""), "parent": entry.get("parent"),
                              "lines_found": [round(e, 1) for e, _ in got],
                              "lines_expected": [round(e, 1) for e, _ in det],
                              "lines_missing": [round(e, 1) for e in miss],

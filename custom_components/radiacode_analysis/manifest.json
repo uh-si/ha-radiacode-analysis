@@ -35,5 +35,5 @@
     "numpy>=1.26"
   ],
   "single_config_entry": false,
-  "version": "2.1.2"
+  "version": "2.2.0"
 }

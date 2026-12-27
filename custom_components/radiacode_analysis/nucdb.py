@@ -30,6 +30,35 @@ class NuclideDB:
             self.library: dict[str, dict] = json.load(f)
         self._chain_cache: dict[tuple, dict[float, float]] = {}
         self.line_count = sum(len(v) for v in self.lines.values())
+        self._wiki_path = _HERE / "wiki.json.gz"
+        self._wiki: dict[str, dict] | None = None
+
+    @property
+    def wiki(self) -> dict[str, dict]:
+        if self._wiki is None:
+            try:
+                with gzip.open(self._wiki_path, "rt", encoding="utf-8") as f:
+                    self._wiki = json.load(f)["entries"]
+            except (OSError, ValueError, KeyError):
+                self._wiki = {}
+        return self._wiki
+
+    def wiki_list(self) -> list[dict]:
+        out = []
+        for sym, w in self.wiki.items():
+            if sym not in self.nuclides:
+                continue
+            top = sorted(self.practical_lines(sym).items(), key=lambda x: -x[1])
+            keys = []
+            for e, i in top:
+                if i >= 0.005 and e >= 30 and all(abs(e - k) >= 4 for k in keys):
+                    keys.append(e)
+                if len(keys) == 3:
+                    break
+            out.append({"symbol": sym, "name": self.pretty(sym), "title": w.get("title"), "cat": w["cat"], "half_life": _hl(self.half_life(sym)),
+                        "lines": [round(e, 1) for e in keys]})
+        out.sort(key=lambda x: (self.nuclides[x["symbol"]][0], self.nuclides[x["symbol"]][1]))
+        return out
 
     def half_life(self, sym: str) -> float | None:
         n = self.nuclides.get(sym)
@@ -68,6 +97,23 @@ class NuclideDB:
 
         walk(parent, 1.0, 0)
         self._chain_cache[key] = tot
+        return tot
+
+    def practical_lines(self, parent: str, max_child_hl: float = 2.0e8) -> dict[float, float]:
+        tot: dict[float, float] = {}
+
+        def walk(sym: str, weight: float, depth: int) -> None:
+            if depth > 40 or weight < 1e-6:
+                return
+            for e, i in self.own_lines(sym).items():
+                tot[e] = tot.get(e, 0.0) + i * weight
+            for child, br, _mode in self.transitions.get(sym, []):
+                hl = self.half_life(child) if child else None
+                if not child or br <= 0 or hl is None or hl == math.inf or hl > max_child_hl:
+                    continue
+                walk(child, weight * br, depth + 1)
+
+        walk(parent, 1.0, 0)
         return tot
 
     def library_lines(self, key: str) -> dict[float, float]:
@@ -143,4 +189,4 @@ class NuclideDB:
                 "positrons": self.annihilation.get(sym, 0.0) / 2,
                 "lines": [{"energy": e, "intensity": i} for e, i in own],
                 "chain_lines": [{"energy": e, "intensity": i} for e, i in chain],
-                "library": lib, "source": self.source}
+                "library": lib, "source": self.source, "wiki": self.wiki.get(sym)}

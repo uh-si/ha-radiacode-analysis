@@ -10,9 +10,9 @@
 - Lizenz / License: GNU Lesser General Public License v2.1 – [LICENSES/LGPL-2.1.txt](LICENSES/LGPL-2.1.txt)
 - Diese Datei steht weiterhin unter der LGPL v2.1. / This file remains under the LGPL v2.1.
 
-Die Datei wird mit [`tools/build_nuclide_db.py`](tools/build_nuclide_db.py) erzeugt: Linien unter 10⁻⁵ pro Zerfall entfallen, Energien sind auf 0,01 keV gerundet, die 511-keV-Ausbeute stammt aus den Positronen-Anteilen.
+Die Datei wird mit [`tools/build_nuclide_db.py`](tools/build_nuclide_db.py) erzeugt: Linien unter 10⁻⁵ pro Zerfall entfallen, Energien sind auf 0,01 keV gerundet, die 511-keV-Ausbeute stammt aus den Positronen-Anteilen. Geändert: Die Linie bei 43,5 keV von Pa-234m ist entfernt, weil sie in den Quelldaten mit rund 1 % viel zu stark angegeben ist (ENSDF führt sie ohne Intensität).
 
-The file is generated with [`tools/build_nuclide_db.py`](tools/build_nuclide_db.py): lines below 10⁻⁵ per decay are dropped, energies are rounded to 0.01 keV, and the 511 keV yield is derived from the positron branches.
+The file is generated with [`tools/build_nuclide_db.py`](tools/build_nuclide_db.py): lines below 10⁻⁵ per decay are dropped, energies are rounded to 0.01 keV, and the 511 keV yield is derived from the positron branches. Modified: the 43.5 keV line of Pa-234m is removed because the source data give it as about 1 %, far too strong (ENSDF lists it without intensity).
 
 ```sh
 python3 tools/build_nuclide_db.py sandia.decay.xml custom_components/radiacode_analysis/nuclides.json.gz

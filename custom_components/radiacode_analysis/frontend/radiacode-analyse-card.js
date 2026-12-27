@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  const VERSION = "2.1.2";
+  const VERSION = "2.2.0";
   const TAG = "radiacode-analyse-card";
   if (customElements.get(TAG)) return;
   const D = "radiacode_analysis";
@@ -17,7 +17,7 @@
   const I18N = {
     de: {
       "tab.live": "Aktuell", "tab.analyse": "Analyse", "tab.labor": "Spektrum-Labor", "tab.messung": "Probe messen",
-      "tab.verlauf": "Verlauf", "tab.importe": "Importe", "tab.datenbank": "Nuklid-Datenbank", "tab.geraet": "Gerät",
+      "tab.verlauf": "Verlauf", "tab.importe": "Importe", "tab.datenbank": "Lexikon", "tab.geraet": "Gerät",
       "u.day": "Tag", "u.days": "Tage", "u.hours": "Stunden", "u.hour": "Stunde", "u.minute": "Minute", "u.minutes": "Minuten",
       "hl.stable": "stabil", "hl.gy": "Mrd. Jahre", "hl.my": "Mio. Jahre", "hl.y": "Jahre", "hl.d": "Tage", "hl.h": "Stunden",
       "hl.min": "Minuten", "hl.s": "Sekunden",
@@ -96,8 +96,15 @@
       "i.points": "Punkte", "i.distance": "Strecke", "i.mean": "Mittel", "i.max": "Höchstwert",
       "i.map_note": "Roter Punkt: Höchstwert ({t}) – <a {link}>auf der Karte zeigen</a>. Weißer Punkt: Start.",
       "i.hotspot": "Abschnitt mit erhöhter Zählrate", "i.intervals": "{n} Zeitabschnitte",
-      "db.ph": "Nuklid (z. B. Cs-137) oder Energie in keV", "db.stats": "{n} Nuklide, {m} Gamma- und Röntgenlinien · {src}",
-      "db.list": "Suchliste der automatischen Auswertung", "db.nothing": "Nichts gefunden.",
+      "lx.ph": "Suchen, z. B. Cäsium oder Cs-137", "lx.search_db": "In allen Nukliden suchen", "lx.all": "Alle",
+      "lx.stats": "{w} Steckbriefe · Datenbank mit {n} Nukliden und {m} Gamma- und Röntgenlinien zum Suchen nach Name oder Energie in keV · {src}",
+      "lx.nothing": "Kein Steckbrief gefunden. „In allen Nukliden suchen“ durchsucht die ganze Datenbank, auch nach Energie in keV.",
+      "lx.no_gamma": "keine nutzbare Gammalinie", "lx.open": "Im Lexikon ansehen →",
+      "wk.cat.natural": "Natürlich", "wk.cat.medical": "Medizin", "wk.cat.fallout": "Fallout und Kerntechnik",
+      "wk.cat.everyday": "Alltag", "wk.cat.industry": "Industrie",
+      "wk.occurs": "Wo kommt es vor?", "wk.uses": "Verwendung", "wk.spectrum": "Im Spektrum des Radiacode",
+      "wk.safety": "Einordnung und Schutz", "wk.refs": "Quellen",
+      "db.nothing": "Nichts gefunden.",
       "db.detail_sub": "Z = {z}, A = {a} · Halbwertszeit {hl}", "db.positrons": " · Positronen {x} % je Zerfall",
       "db.in_list": "In der Suchliste als {name} ({group}): {src}", "db.decay": "Zerfall", "db.mode": "Art", "db.daughter": "Tochter",
       "db.branch": "Anteil", "db.daughter_hl": "Halbwertszeit der Tochter", "db.lines": "Gamma- und Röntgenlinien des Nuklids",
@@ -283,7 +290,7 @@
     },
     en: {
       "tab.live": "Live", "tab.analyse": "Analysis", "tab.labor": "Spectrum lab", "tab.messung": "Measure sample",
-      "tab.verlauf": "History", "tab.importe": "Imports", "tab.datenbank": "Nuclide database", "tab.geraet": "Device",
+      "tab.verlauf": "History", "tab.importe": "Imports", "tab.datenbank": "Encyclopedia", "tab.geraet": "Device",
       "u.day": "day", "u.days": "days", "u.hours": "hours", "u.hour": "hour", "u.minute": "minute", "u.minutes": "minutes",
       "hl.stable": "stable", "hl.gy": "billion years", "hl.my": "million years", "hl.y": "years", "hl.d": "days", "hl.h": "hours",
       "hl.min": "minutes", "hl.s": "seconds",
@@ -362,8 +369,15 @@
       "i.points": "Points", "i.distance": "Distance", "i.mean": "Average", "i.max": "Maximum",
       "i.map_note": "Red dot: maximum ({t}) – <a {link}>show on the map</a>. White dot: start.",
       "i.hotspot": "Section with increased count rate", "i.intervals": "{n} time intervals",
-      "db.ph": "Nuclide (e.g. Cs-137) or energy in keV", "db.stats": "{n} nuclides, {m} gamma and X-ray lines · {src}",
-      "db.list": "Search list of the automatic analysis", "db.nothing": "Nothing found.",
+      "lx.ph": "Search, e.g. caesium or Cs-137", "lx.search_db": "Search all nuclides", "lx.all": "All",
+      "lx.stats": "{w} entries · database with {n} nuclides and {m} gamma and X-ray lines to search by name or energy in keV · {src}",
+      "lx.nothing": "No entry found. “Search all nuclides” searches the whole database, also by energy in keV.",
+      "lx.no_gamma": "no usable gamma line", "lx.open": "View in the encyclopedia →",
+      "wk.cat.natural": "Natural", "wk.cat.medical": "Medicine", "wk.cat.fallout": "Fallout and nuclear technology",
+      "wk.cat.everyday": "Everyday items", "wk.cat.industry": "Industry",
+      "wk.occurs": "Where does it occur?", "wk.uses": "Uses", "wk.spectrum": "In the Radiacode spectrum",
+      "wk.safety": "Context and protection", "wk.refs": "Sources",
+      "db.nothing": "Nothing found.",
       "db.detail_sub": "Z = {z}, A = {a} · half-life {hl}", "db.positrons": " · positrons {x} % per decay",
       "db.in_list": "In the search list as {name} ({group}): {src}", "db.decay": "Decay", "db.mode": "Mode", "db.daughter": "Daughter",
       "db.branch": "Branching", "db.daughter_hl": "Half-life of the daughter", "db.lines": "Gamma and X-ray lines of the nuclide",
@@ -608,6 +622,14 @@
   };
   const GROUP = { "natürlich": "nat", "künstlich": "art", "medizinisch": "med" };
   const grpLabel = (g) => (GROUP[g] ? t("grp." + g) : g || "");
+  const pctN = (v) => (v < 1e-5 ? `< ${nf(0.001, 3)}` : nf(v * 100, v < 0.01 ? 3 : 2));
+  const WCAT = { natural: "nat", medical: "med", fallout: "art", everyday: "evd", industry: "ind" };
+  const LEXALIAS = [["cesium", "caesium"], ["jod", "iod"], ["wismut", "bismut"], ["kobalt", "cobalt"], ["zirkonium", "zirconium"], ["aluminum", "aluminium"]];
+  const LEXCATS = ["natural", "medical", "fallout", "everyday", "industry"];
+  const lexSym = (x) => (x && (x.parent || String(x.key || "").replace("-", ""))) || "";
+  const lexTitle = (x) => tx(x && x.title) || (x && x.name) || "";
+  const lexHead = (title, name) => (!name || title.includes(name) ? title : `${title} (${name})`);
+  const fold = (v) => String(v || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[\s\-–]/g, "");
   const DECAY = (m) => (m === "ec" || m === "it" || m === "sf" ? t("mode." + m)
     : String(m || "").replace(/ec/g, "ε").replace(/b-/g, "β⁻").replace(/b\+/g, "β⁺").replace(/a/g, "α"));
   const ROLES = {
@@ -928,6 +950,7 @@
   .tag{display:inline-block;font-size:12px;border-radius:20px;padding:2px 9px;border:1px solid var(--line);color:var(--mut);margin-left:6px}
   .tag.nat{color:var(--green);border-color:#2a5a37}.tag.art{color:#ff8a80;border-color:#6b2a26}.tag.med{color:var(--violet);border-color:#4b3a6b}
   .tag.sure{color:#fff;background:#2c6e3e;border-color:#2c6e3e}
+  .tag.evd{color:var(--yellow);border-color:#6b5a1f}.tag.ind{color:var(--blue);border-color:#264a6b}
   .lines{font-size:13px;color:var(--mut);margin-top:4px;line-height:1.5}
   .lines .ok{color:var(--tx)}.lines .miss{color:#ff8a80;text-decoration:line-through}
   details{margin-top:8px}
@@ -935,7 +958,7 @@
   table{border-collapse:collapse;width:100%;font-size:13.5px}
   th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
   th{color:var(--mut);font-weight:500;font-size:12.5px}
-  td.r,th.r{text-align:right}
+  td.r,th.r{text-align:right}td.r{white-space:nowrap}
   tr.click{cursor:pointer}tr.click:hover td{background:var(--panel2)}
   input[type=text],input[type=search],input[type=number],select{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;font-size:16px;min-width:0}
   .row{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:50px;border-bottom:1px solid var(--line)}
@@ -964,6 +987,14 @@
   .lib{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
   .lib button{text-align:left;background:var(--panel2);border:1px solid var(--line);border-left:4px solid var(--green);border-radius:8px;padding:8px 10px}
   .lib button.art{border-left-color:var(--l2)}.lib button.med{border-left-color:var(--violet)}
+  .lib button.evd{border-left-color:var(--yellow)}.lib button.ind{border-left-color:var(--blue)}
+  .wiki{margin:12px 0 4px;font-size:14px;line-height:1.55}
+  .wiki .lead{font-size:15px;margin:8px 0 0}
+  .wiki h4{margin:14px 0 4px;font-size:14px;font-weight:600}
+  .wiki p{margin:0}
+  .wiki ul{margin:4px 0 0;padding-left:18px;font-size:13px}
+  .wiki a{color:var(--blue);overflow-wrap:anywhere}
+  .lexlink{display:inline-block;background:none;border:0;padding:6px 0 2px;color:var(--blue);font-size:13.5px;text-align:left}
   .lib button small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
   .map{position:relative;z-index:0;isolation:isolate;height:460px;border-radius:8px;overflow:hidden;background:#0f1418;border:1px solid var(--line)}
   .map .leaflet-container{background:#0f1418}
@@ -998,6 +1029,10 @@
     constructor() {
       super();
       this.attachShadow({ mode: "open" });
+      this.shadowRoot.addEventListener("click", (e) => {
+        const b = e.target && e.target.closest ? e.target.closest("[data-lex]") : null;
+        if (b) { e.preventDefault(); this._dbOpen(b.dataset.lex); }
+      });
       this._tab = "live";
       this._st = null; this._spec = null; this._sg = null; this._lib = null;
       this._view = { log: true, x0: 20, x1: 3000, hours: 24, sgMode: "ratio", range: 6 * 3600, sel: null };
@@ -1146,7 +1181,7 @@
       }
       if (tab === "verlauf" && !this._sg) { await this._loadSpectrogram(); this._render(); }
       if (tab === "karte") { await this._loadTracks(); this._render(); }
-      if (tab === "datenbank" && !this._lib) { try { this._lib = await this._msg("library"); } catch (e) { this._lib = []; } this._render(); }
+      if (tab === "datenbank" && (!this._wiki || !this._lib)) { await this._loadWiki(); this._render(); }
     }
 
     _header() {
@@ -1562,7 +1597,8 @@
           ${compact ? "" : `<div class="lines">${t("nb.lines", { lines: (x.lines_expected || x.lines_found || []).map((e) =>
             `<span class="${(x.lines_missing || []).includes(e) ? "miss" : "ok"}">${nf(e, 1)}</span>`).join(" · ") })}
             ${src ? `<br>${t("nb.typical", { src: esc(src) })}` : ""}</div>`}
-          ${this._decayLine(res, x)}</div>`;
+          ${this._decayLine(res, x)}
+          ${!compact && lexSym(x) ? `<button class="lexlink" data-lex="${esc(lexSym(x))}">${t("lx.open")}</button>` : ""}</div>`;
       }
       if ((res.decay || []).length) h += `<p class="note">${t("dc.note")}</p>`;
       if (!compact && res.notes && res.notes.length) h += `<p class="note">${res.notes.map((x) => esc(tx(x))).join("<br>")}</p>`;
@@ -2375,24 +2411,45 @@
       });
     }
 
+    async _loadWiki() {
+      if (!this._wiki) { try { this._wiki = await this._msg("wiki_list"); } catch (e) { this._wiki = null; } }
+      if (!this._lib) { try { this._lib = await this._msg("library"); } catch (e) { this._lib = []; } }
+    }
+
     _tDatenbank(body) {
-      const lib = this._lib || [], db = this._st.db || {};
-      const grp = (g) => lib.filter((x) => x.group === g);
-      body.innerHTML = `<div class="p"><div class="bar"><input type="search" id="q" placeholder="${t("db.ph")}" style="flex:1 1 260px" value="${esc(this._view.q || "")}">
-          <button class="btn" id="qgo">${t("btn.search")}</button></div>
-        <p class="note">${t("db.stats", { n: nf(db.nuclides), m: nf(db.lines), src: esc(tx(db.source)) })}</p><div id="qres"></div></div>
+      const db = this._st.db || {}, w = this._wiki || [], cat = this._view.lexcat || "all";
+      const cnt = (c) => (c === "all" ? w.length : w.filter((x) => x.cat === c).length);
+      body.innerHTML = `<div class="p"><div class="bar"><input type="search" id="q" placeholder="${t("lx.ph")}" style="flex:1 1 260px" value="${esc(this._view.q || "")}">
+          <button class="btn" id="qgo">${t("lx.search_db")}</button></div>
+        <div class="seg" style="margin-top:10px">${["all", ...LEXCATS].map((c) => `<button data-lexcat="${c}" aria-pressed="${cat === c}">${c === "all" ? t("lx.all") : t("wk.cat." + c)} (${nf(cnt(c))})</button>`).join("")}</div>
+        <p class="note">${t("lx.stats", { w: nf(w.length), n: nf(db.nuclides), m: nf(db.lines), src: esc(tx(db.source)) })}</p><div id="qres"></div></div>
         <div id="dbdetail"></div>
-        <div class="p" style="margin-top:12px"><h3>${t("db.list")}</h3>
-        ${["künstlich", "medizinisch", "natürlich"].map((g) => `<h3 style="margin-top:10px" class="sub">${grpLabel(g)}</h3><div class="lib">
-          ${grp(g).map((x) => `<button class="${GROUP[g]}" data-sym="${esc(x.parent || "")}" data-key="${esc(x.key)}"><b>${esc(nm(x))}</b>
-            <small>${x.lines.filter((l) => l[0] >= 30).reduce((a, l) => a.some((y) => Math.abs(y - l[0]) < 4) ? a : [...a, l[0]], []).slice(0, 3).map((e) => nf(e, 0)).join(" · ")} keV</small><small>${esc(LANG === "en" && x.src_en ? x.src_en : x.src)}</small></button>`).join("")}</div>`).join("")}</div>`;
+        <div class="p" style="margin-top:12px"><div id="lexgrid"></div></div>`;
       const q = body.querySelector("#q");
       const go = () => this._dbSearch(q.value, body.querySelector("#qres"));
       body.querySelector("#qgo").addEventListener("click", go);
       q.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
-      body.querySelectorAll(".lib button").forEach((b) => b.addEventListener("click", () => b.dataset.sym && this._dbOpen(b.dataset.sym)));
+      q.addEventListener("input", () => { this._view.q = q.value; this._lexGrid(body); });
+      body.querySelectorAll("[data-lexcat]").forEach((b) => b.addEventListener("click", () => {
+        this._view.lexcat = b.dataset.lexcat;
+        body.querySelectorAll("[data-lexcat]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+        this._lexGrid(body);
+      }));
+      this._lexGrid(body);
       if (this._dbList) this._renderDbList(body.querySelector("#qres"));
       if (this._dbItem) this._renderDbItem(body.querySelector("#dbdetail"));
+    }
+
+    _lexGrid(body) {
+      const el = body.querySelector("#lexgrid"); if (!el) return;
+      const cat = this._view.lexcat || "all", f = LEXALIAS.reduce((v, [x, y]) => v.replace(x, y), fold(this._view.q));
+      const hit = (x) => !f || [x.symbol, x.name, x.title && x.title.de, x.title && x.title.en].some((v) => fold(v).includes(f));
+      const r = (this._wiki || []).filter((x) => (cat === "all" || x.cat === cat) && hit(x));
+      el.innerHTML = r.length ? `<div class="lib">${r.map((x) => `<button class="${WCAT[x.cat] || ""}" data-sym="${esc(x.symbol)}"><b>${esc(lexTitle(x))}</b>
+          <small>${t("lk.half_life")} ${halfLife(x.half_life)}</small>
+          <small>${x.lines && x.lines.length ? x.lines.map((e) => Math.round(e)).join(" · ") + " keV" : t("lx.no_gamma")}</small></button>`).join("")}</div>`
+        : `<p class="note" style="margin:0">${t("lx.nothing")}</p>`;
+      el.querySelectorAll("button[data-sym]").forEach((b) => b.addEventListener("click", () => this._dbOpen(b.dataset.sym)));
     }
 
     async _dbSearch(text, el) {
@@ -2415,25 +2472,36 @@
 
     async _dbOpen(sym) {
       try { this._dbItem = await this._msg("nuclide_detail", { symbol: sym }); } catch (e) { alert(e.message); return; }
-      if (this._tab !== "datenbank") { this._tab = "datenbank"; if (!this._lib) { try { this._lib = await this._msg("library"); } catch (e) { this._lib = []; } } }
+      if (this._tab !== "datenbank") this._tab = "datenbank";
+      if (!this._wiki || !this._lib) await this._loadWiki();
       this._render();
       const el = this.shadowRoot.getElementById("dbdetail"); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    _wikiBlock(w) {
+      const L = w[LANG] || w.de || {};
+      const refs = (w.refs || []).filter((r) => String(r[1] || "").startsWith("https:"));
+      return `<div class="wiki"><span class="tag ${WCAT[w.cat] || ""}" style="margin-left:0">${t("wk.cat." + w.cat)}</span>
+        ${L.summary ? `<p class="lead">${esc(L.summary)}</p>` : ""}
+        ${["occurs", "uses", "spectrum", "safety"].map((k) => (L[k] ? `<h4>${t("wk." + k)}</h4><p>${esc(L[k])}</p>` : "")).join("")}
+        ${refs.length ? `<h4>${t("wk.refs")}</h4><ul>${refs.map((r) => `<li><a href="${esc(r[1])}" target="_blank" rel="noopener noreferrer">${esc(r[0])}</a></li>`).join("")}</ul>` : ""}</div>`;
     }
 
     _renderDbItem(el) {
       const d = this._dbItem; if (!el || !d) return;
       const lines = d.lines || [], chain = d.chain_lines || [];
-      el.innerHTML = `<div class="p" style="margin-top:12px"><div class="bar"><h3 style="margin:0">${esc(d.name)}</h3>
-          <span class="sub">${t("db.detail_sub", { z: d.Z, a: d.A, hl: halfLife(d.half_life) })}${d.positrons ? t("db.positrons", { x: nf(d.positrons * 100, 1) }) : ""}</span>
+      el.innerHTML = `<div class="p" style="margin-top:12px"><div class="bar"><h3 style="margin:0">${esc(d.wiki ? lexHead(lexTitle(d.wiki), d.name) : d.name)}</h3>
+          <span class="sub">${t("db.detail_sub", { z: d.Z, a: d.A, hl: halfLife(d.half_life) })}${d.positrons ? t("db.positrons", { x: pctN(d.positrons) }) : ""}</span>
           <span class="sp"></span><button class="btn" id="dbclose">${t("btn.close")}</button></div>
+        ${d.wiki ? this._wikiBlock(d.wiki) : ""}
         ${d.library ? `<p class="note">${t("db.in_list", { name: quote(esc(nm(d.library))), group: esc(grpLabel(d.library.group)), src: esc((LANG === "en" && d.library.src_en ? lcFirst(d.library.src_en) : d.library.src) || "") })}</p>` : ""}
         <div class="grid g2"><div><h3>${t("db.decay")}</h3><table><tr><th>${t("db.mode")}</th><th>${t("db.daughter")}</th><th class="r">${t("db.branch")}</th><th>${t("db.daughter_hl")}</th></tr>
           ${(d.decays || []).map((x) => `<tr ${x.child ? `class="click" data-sym="${esc(x.child)}"` : ""}><td>${esc(DECAY(x.mode))}</td><td>${esc(x.child_name || "–")}</td>
             <td class="r">${x.branch < 1e-5 ? "< " + nf(0.001, 3) : nf(x.branch * 100, x.branch < 0.01 ? 3 : 1)} %</td><td>${x.child ? halfLife(x.child_half_life) : ""}</td></tr>`).join("")}</table></div>
         <div><h3>${t("db.lines")}</h3><canvas id="dbl"></canvas>
-          <table><tr><th class="r">keV</th><th class="r">${t("db.per_decay")}</th></tr>${lines.slice(0, 15).map((l) => `<tr><td class="r">${nf(l.energy, 2)}</td><td class="r">${nf(l.intensity * 100, l.intensity < 0.01 ? 3 : 2)} %</td></tr>`).join("")}</table></div></div>
+          <table><tr><th class="r">keV</th><th class="r">${t("db.per_decay")}</th></tr>${lines.slice(0, 15).map((l) => `<tr><td class="r">${nf(l.energy, 2)}</td><td class="r">${pctN(l.intensity)} %</td></tr>`).join("")}</table></div></div>
         ${chain.length > lines.length ? `<details><summary>${t("db.chain", { n: nf(chain.length, 0) })}</summary><table><tr><th class="r">keV</th><th class="r">${t("db.per_parent")}</th></tr>
-          ${chain.slice(0, 40).map((l) => `<tr><td class="r">${nf(l.energy, 2)}</td><td class="r">${nf(l.intensity * 100, 2)} %</td></tr>`).join("")}</table></details>` : ""}
+          ${chain.slice(0, 40).map((l) => `<tr><td class="r">${nf(l.energy, 2)}</td><td class="r">${pctN(l.intensity)} %</td></tr>`).join("")}</table></details>` : ""}
         <p class="note">${t("db.source", { src: esc(tx(d.source)) })}</p></div>`;
       el.querySelector("#dbclose").addEventListener("click", () => { this._dbItem = null; this._render(); });
       el.querySelectorAll("tr[data-sym]").forEach((tr) => tr.addEventListener("click", () => this._dbOpen(tr.dataset.sym)));
