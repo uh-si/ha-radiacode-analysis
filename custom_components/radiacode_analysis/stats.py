@@ -42,15 +42,17 @@ class DoseTracker:
         self.d.setdefault("last", None)
         self.tz = tz
 
-    def add(self, t: float, rate: float | None, counted: bool, snow: bool = False) -> bool:
+    def add(self, t: float, rate: float | None, counted: bool, snow: bool = False, max_gap: float = MAX_GAP) -> bool:
         last = self.d.get("last")
         if last is not None and t <= last:
+            if t < last - max_gap:
+                self.d["last"] = t
             return False
         self.d["last"] = t
         if last is None or not counted or rate is None or not math.isfinite(rate) or rate < 0:
             return False
         dt = t - last
-        if dt > MAX_GAP:
+        if dt > max_gap:
             return False
         dose = rate * dt / 3600.0
         h = hour_start(t, self.tz)

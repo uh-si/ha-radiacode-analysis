@@ -25,7 +25,7 @@ def _wrap(fn):
     async def inner(hass, connection, msg):
         lang = lang_of(msg.get("lang") or hass.config.language)
         try:
-            result = await fn(hass, msg)
+            result = await fn(hass, {**msg, "_admin": bool(connection.user and connection.user.is_admin)})
         except LocalizedError as err:
             connection.send_error(msg["id"], "failed", err.text(lang))
             return
@@ -258,7 +258,10 @@ def async_register(hass: HomeAssistant) -> None:
     reg("background_restore", {}, bg_restore, admin=True)
 
     async def t_list(hass, msg):
-        return _mgr(hass, msg).tracks_overview()
+        res = _mgr(hass, msg).tracks_overview()
+        if not msg.get("_admin"):
+            res["webhook"] = None
+        return res
 
     async def t_get(hass, msg):
         return await _mgr(hass, msg).get_track(msg["track_id"])

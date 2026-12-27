@@ -247,7 +247,7 @@ def _track(name: str, serial: str, pts: list[dict]) -> dict:
         if p.get("dose") not in (None, ""):
             d = float(p["dose"])
             p["dose"] = d / 100.0 if unit == "µR/h" else d
-    return {"type": "track", "name": name, "serial": serial, "points": pts,
+    return {"type": "track", "name": str(name or ""), "serial": str(serial or ""), "points": pts,
             "start": pts[0]["t"] if pts else None, "duration": 0.0, "source_unit": unit}
 
 
@@ -300,6 +300,15 @@ def parse_gpx(data: bytes) -> list[dict]:
 
 
 def parse_file(filename: str, data: bytes, _depth: int = 0) -> list[dict]:
+    try:
+        return _parse_file(filename, data, _depth)
+    except ImportError_:
+        raise
+    except (zipfile.BadZipFile, ValueError, TypeError, KeyError, IndexError, AttributeError, UnicodeDecodeError) as err:
+        raise ImportError_("imp.unreadable") from err
+
+
+def _parse_file(filename: str, data: bytes, _depth: int = 0) -> list[dict]:
     if len(data) > 50 * 1024 * 1024:
         raise ImportError_("imp.too_big")
     name = (filename or "").lower()

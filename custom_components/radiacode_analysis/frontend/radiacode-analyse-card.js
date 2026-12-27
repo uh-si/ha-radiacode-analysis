@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  const VERSION = "2.1.0";
+  const VERSION = "2.1.1";
   const TAG = "radiacode-analyse-card";
   if (customElements.get(TAG)) return;
   const D = "radiacode_analysis";
@@ -91,6 +91,7 @@
       "i.none": "Noch nichts gespeichert oder importiert.",
       "i.save_note": "Eigene Spektren speichern: im Spektrum-Labor „Spektrum speichern“, den Hintergrund im Tab „Gerät“.",
       "i.uploading_one": "Lade 1 Datei hoch und werte sie aus …", "i.uploading": "Lade {n} Dateien hoch und werte sie aus …",
+      "i.dup": "Schon vorhanden:",
       "i.upload_failed": "Hochladen fehlgeschlagen: {err}", "i.confirm_delete": "Import „{name}“ endgültig löschen?",
       "i.points": "Punkte", "i.distance": "Strecke", "i.mean": "Mittel", "i.max": "Höchstwert",
       "i.map_note": "Roter Punkt: Höchstwert ({t}) – <a {link}>auf der Karte zeigen</a>. Weißer Punkt: Start.",
@@ -177,6 +178,7 @@
       "rn.avg_note": "Bezogen auf den aktuellen Hintergrund; aus Stundenwerten, für das Jahresmittel aus Tageswerten.",
       "rn.profile": "Tagesgang (letzte 30 Tage)",
       "rn.profile_note": "Am höchsten gegen {a} Uhr, am niedrigsten gegen {b} Uhr. Nachts sammeln sich Radon und seine Folgeprodukte bei ruhiger Luft (Inversion) in Bodennähe, tagsüber mischt die Luft sie wieder auf.",
+      "rn.avg_none": "Die Mittelwerte erscheinen nach etwa 6 vollen Messstunden ohne Probenmessung.",
       "rn.profile_none": "Der Tagesgang erscheint, sobald zu jeder Stunde mindestens 3 Werte vorliegen.",
       "rn.rain_effect": "Nach Regen im Mittel {v} % gegenüber trockenen Stunden (30 Tage).",
       "bfs.title": "Vergleich mit der BfS-Messstelle",
@@ -226,6 +228,7 @@
       "k.color_rel": "Farben relativ zur Umgebung",
       "k.min": "nur ab µSv/h",
       "k.back": "Zur Übersicht",
+      "c.loading": "Wird geladen …",
       "k.loading": "Karte wird geladen …",
       "k.none": "Noch keine Strecken. Importiere eine Aufzeichnung der Radiacode-App (.rctrk oder GPX) – am einfachsten über das Teilen-Menü, siehe unten.",
       "k.map_failed": "Die Karte konnte nicht geladen werden: {err}",
@@ -234,6 +237,7 @@
       "k.tracks": "Strecken",
       "k.intensity": "Zeit nach Intensität",
       "k.hotspots": "Hotspots",
+      "k.hot_empty": "Keine Strecken im Zeitraum.",
       "k.hot_none": "Keine Hotspots – nichts liegt deutlich über der Umgebung.",
       "k.hot_line": "{v} µSv/h · {r}× Umgebung",
       "k.show": "Zeigen",
@@ -249,12 +253,13 @@
       "k.lag_none": "Verzögerung nicht bestimmbar – dafür braucht es einen Hotspot, der aus verschiedenen Richtungen passiert wurde.",
       "k.flight": "Flug",
       "k.delete_confirm": "Strecke {name} löschen?",
-      "k.grid_note": "Raster {m} m: Mittelwert je Zelle, mehrfach begangene Wege werden gemittelt. Hotspot heißt: mindestens 4 Streuungen und 25 % über der Umgebung.",
+      "k.grid_note": "Raster {m} m: Mittelwert je Zelle, mehrfach begangene Wege werden gemittelt. Hotspot heißt: mindestens 25 % über der Umgebung und statistisch gesichert (4 σ).",
       "k.track_note": "Punkte in Aufnahme-Reihenfolge, Farbe nach Dosisleistung. Rot umrandet: Hotspots.",
-      "k.legend_rel": "× Umgebung",
+      "k.legend_rel": "Faktor zur Umgebung",
       "k.popup": "{v} µSv/h im Mittel · höchstens {max} · {n} Messpunkte",
       "k.popup_pt": "{v} µSv/h · {t}",
-      "k.in_period": "{n} Strecken im Zeitraum",
+      "k.in_period": "{n} Strecken im Zeitraum", "k.in_period_one": "1 Strecke im Zeitraum",
+      "k.admin_only": "Strecken importieren und die Upload-Adresse sehen können nur Administratoren.",
       "k.import_title": "Strecken importieren",
       "k.import_pick": "Datei wählen",
       "k.hook": "Upload-Adresse",
@@ -352,6 +357,7 @@
       "i.none": "Nothing saved or imported yet.",
       "i.save_note": "To save your own spectra: “Save spectrum” in the spectrum lab; the background in the “Device” tab.",
       "i.uploading_one": "Uploading and analyzing 1 file …", "i.uploading": "Uploading and analyzing {n} files …",
+      "i.dup": "Already there:",
       "i.upload_failed": "Upload failed: {err}", "i.confirm_delete": "Permanently delete the import “{name}”?",
       "i.points": "Points", "i.distance": "Distance", "i.mean": "Average", "i.max": "Maximum",
       "i.map_note": "Red dot: maximum ({t}) – <a {link}>show on the map</a>. White dot: start.",
@@ -438,6 +444,7 @@
       "rn.avg_note": "Relative to the current background; from hourly values, for the annual average from daily values.",
       "rn.profile": "Daily cycle (last 30 days)",
       "rn.profile_note": "Highest around {a}:00, lowest around {b}:00. At night, radon and its progeny collect near the ground in calm air (inversion); during the day, the air mixes them up again.",
+      "rn.avg_none": "The averages appear after about 6 full measuring hours without a sample measurement.",
       "rn.profile_none": "The daily cycle appears once there are at least 3 values for every hour.",
       "rn.rain_effect": "After rain, on average {v} % compared with dry hours (30 days).",
       "bfs.title": "Comparison with the BfS measuring station",
@@ -487,6 +494,7 @@
       "k.color_rel": "Colors relative to surroundings",
       "k.min": "only from µSv/h",
       "k.back": "Back to overview",
+      "c.loading": "Loading …",
       "k.loading": "Loading map …",
       "k.none": "No tracks yet. Import a recording from the Radiacode app (.rctrk or GPX) – easiest via the share menu, see below.",
       "k.map_failed": "The map could not be loaded: {err}",
@@ -495,6 +503,7 @@
       "k.tracks": "tracks",
       "k.intensity": "Time by intensity",
       "k.hotspots": "Hotspots",
+      "k.hot_empty": "No tracks in this period.",
       "k.hot_none": "No hotspots – nothing is clearly above the surroundings.",
       "k.hot_line": "{v} µSv/h · {r}× surroundings",
       "k.show": "Show",
@@ -510,12 +519,13 @@
       "k.lag_none": "Delay not determinable – this needs a hotspot that was passed from different directions.",
       "k.flight": "Flight",
       "k.delete_confirm": "Delete track {name}?",
-      "k.grid_note": "Grid {m} m: mean per cell, paths walked several times are averaged. Hotspot means: at least 4 spreads and 25 % above the surroundings.",
+      "k.grid_note": "Grid {m} m: mean per cell, paths walked several times are averaged. Hotspot means: at least 25 % above the surroundings and statistically confirmed (4 σ).",
       "k.track_note": "Points in recording order, color by dose rate. Red outline: hotspots.",
-      "k.legend_rel": "× surroundings",
+      "k.legend_rel": "Factor vs. surroundings",
       "k.popup": "{v} µSv/h on average · maximum {max} · {n} measuring points",
       "k.popup_pt": "{v} µSv/h · {t}",
-      "k.in_period": "{n} tracks in this period",
+      "k.in_period": "{n} tracks in this period", "k.in_period_one": "1 track in this period",
+      "k.admin_only": "Only administrators can import tracks and see the upload address.",
       "k.import_title": "Import tracks",
       "k.import_pick": "Choose file",
       "k.hook": "Upload address",
@@ -747,9 +757,11 @@
     if (opts.l1) ymax = Math.max(ymax, Math.min(opts.l1 * 1.1, ymax * 3));
     const X = (tm) => L + (tm - t0) / (t1 - t0) * w, Y = (v) => T + h - Math.min(1, Math.max(0, (v - ymin) / (ymax - ymin))) * h;
     const ys = niceStep(ymax - ymin, 3); g.textAlign = "right";
+    let yd = 0;
+    while (yd < 4 && Math.abs(Math.round(ys * 10 ** yd) - ys * 10 ** yd) > 1e-6) yd++;
     for (let i = Math.ceil(ymin / ys - 1e-9); i * ys <= ymax + 1e-9; i++) {
       const v = Math.abs(i) < 1e-9 ? 0 : i * ys, y = Y(v);
-      g.beginPath(); g.moveTo(L, y); g.lineTo(L + w, y); g.stroke(); g.fillText(nf(v, ys < 0.1 ? 2 : ys < 1 ? 1 : 0), L - 5, y + 4);
+      g.beginPath(); g.moveTo(L, y); g.lineTo(L + w, y); g.stroke(); g.fillText(nf(v, yd), L - 5, y + 4);
     }
     g.textAlign = "center";
     const span = t1 - t0, days = Math.round(span / 86400e3);
@@ -953,7 +965,7 @@
   .lib button{text-align:left;background:var(--panel2);border:1px solid var(--line);border-left:4px solid var(--green);border-radius:8px;padding:8px 10px}
   .lib button.art{border-left-color:var(--l2)}.lib button.med{border-left-color:var(--violet)}
   .lib button small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
-  .map{height:460px;border-radius:8px;overflow:hidden;background:#0f1418;border:1px solid var(--line)}
+  .map{position:relative;z-index:0;isolation:isolate;height:460px;border-radius:8px;overflow:hidden;background:#0f1418;border:1px solid var(--line)}
   .map .leaflet-container{background:#0f1418}
   .legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12.5px;color:var(--mut);margin-top:8px;align-items:center}
   .legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:4px;vertical-align:-1px}
@@ -1360,7 +1372,7 @@
       if (keys.some((k) => av[k])) {
         out += `<div class="avg"><span class="hint">${t("rn.avg")}:</span>${keys.map((k) => `<span>${t("rn.a" + k)} <b>${av[k] ? nf(av[k].index, 0) + " %" : "–"}</b></span>`).join("")}</div>
           <p class="note">${t("rn.avg_note")}</p>`;
-      }
+      } else out += `<p class="note">${t("rn.avg_none")}</p>`;
       const pr = rs.profile;
       if (pr && pr.values) {
         const mx = Math.max(...pr.values, 1);
@@ -1396,7 +1408,7 @@
       if (!b) return "";
       const src = `<a style="color:var(--blue)" href="${esc(b.source_url)}" target="_blank" rel="noopener">${esc(b.attribution)}</a>`;
       if (!b.name) return `<div class="p" style="grid-column:1/-1"><h3>${t("bfs.title")}</h3>
-        ${b.error ? `<div class="err">${t("bfs.error", { err: esc(b.error) })}</div>` : `<div class="empty">${t("k.loading")}</div>`}
+        ${b.error ? `<div class="err">${t("bfs.error", { err: esc(tx(b.error)) })}</div>` : `<div class="empty">${t("c.loading")}</div>`}
         <p class="note">${t("bfs.note", { src })}</p></div>`;
       const ch = (x) => (x == null ? "" : `<div class="hint">${t("bfs.change", { v: (x > 0 ? "+" : "") + nf(x, 0) })}</div>`);
       const state = b.state ? t("bfs.state." + b.state) : t("bfs.state.none");
@@ -1405,7 +1417,7 @@
           <div><div class="k">${t("bfs.own")}</div><div class="v">${nf(b.own_rate, 3)} µSv/h</div>${ch(b.own_change)}</div>
           <div style="grid-column:span 2"><div class="k">${t("bfs.end", { t: when(b.end) })}</div><div class="v${b.state === "local" || b.state === "regional" ? " wv" : ""}" style="font-size:15px">${state}</div>
           ${b.ratio != null ? `<div class="hint">${t("bfs.ratio", { v: nf(b.ratio, 2) })}</div>` : ""}</div></div>
-        ${b.stale ? `<p class="note">${t("bfs.stale")}</p>` : ""}${b.error ? `<div class="err">${t("bfs.error", { err: esc(b.error) })}</div>` : ""}
+        ${b.stale ? `<p class="note">${t("bfs.stale")}</p>` : ""}${b.error ? `<div class="err">${t("bfs.error", { err: esc(tx(b.error)) })}</div>` : ""}
         ${(b.series || []).length ? `<h3 style="margin-top:12px">${t("bfs.chart")}</h3><canvas id="bfsc"></canvas>` : ""}
         <p class="note">${t("bfs.note", { src })}</p></div>`;
     }
@@ -1504,7 +1516,7 @@
         <div class="p" style="grid-column:1/-1"><div class="bar"><h3 style="margin:0">${t("live.dose_rate")}</h3><span class="sp"></span>
           <div class="seg">${ranges.map(([r, l]) => `<button data-range="${r}" aria-pressed="${this._view.range === r}">${l}</button>`).join("")}</div></div>
           <canvas id="dose"></canvas></div>
-        ${this._dosePanel()}<div class="p"><h3>${t("rn.title")} – ${t("rn.avg")}</h3>${this._radonStats() || `<p class="note">${t("rn.profile_none")}</p>`}</div>
+        ${this._dosePanel()}<div class="p"><h3>${t("rn.title")} – ${t("rn.avg")}</h3>${this._radonStats()}</div>
         ${this._bfsPanel()}</div>`;
       body.querySelectorAll("[data-range]").forEach((b) => b.addEventListener("click", () => { this._view.range = +b.dataset.range; this._hist = null; this._render(); }));
       this._drawDose();
@@ -1988,10 +2000,10 @@
     _kLegendHtml() {
       if (this._view.mapColor === "rel") {
         const edges = [0, ...KREL];
-        return edges.map((e, i) => `<span><i style="background:${KCOL[i]}"></i>${i < KREL.length ? `${nf(e, 1)}–${nf(edges[i + 1], 1)}` : `≥ ${nf(e, 0)}`}</span>`).join("") + `<span>${t("k.legend_rel")}</span>`;
+        return `<span><b>${t("k.legend_rel")}</b></span>` + edges.map((e, i) => `<span><i style="background:${KCOL[i]}"></i>${i < KREL.length ? `${nf(e, 1)}–${nf(edges[i + 1], 1)}` : `≥ ${nf(e, 0)}`}</span>`).join("");
       }
       const cl = (this._trk || {}).classes || [0.1, 0.2, 0.5, 1, 5], edges = [0, ...cl];
-      return edges.map((e, i) => `<span><i style="background:${KCOL[i]}"></i>${i < cl.length ? `${nf(e, e < 1 && e > 0 ? 1 : 0)}–${nf(edges[i + 1], edges[i + 1] < 1 ? 1 : 0)}` : `≥ ${nf(e, 0)}`}</span>`).join("") + "<span>µSv/h</span>";
+      return "<span><b>µSv/h</b></span>" + edges.map((e, i) => `<span><i style="background:${KCOL[i]}"></i>${i < cl.length ? `${nf(e, e < 1 && e > 0 ? 1 : 0)}–${nf(edges[i + 1], edges[i + 1] < 1 ? 1 : 0)}` : `≥ ${nf(e, 0)}`}</span>`).join("");
     }
 
     _kDays(el) {
@@ -2003,7 +2015,7 @@
       const tot = [0, 0, 0, 0, 0, 0];
       tr.forEach((x) => (x.classes || []).forEach((c, i) => { tot[i] += c; }));
       const open = this._view.kday;
-      el.innerHTML = `<h3>${t("k.days")} <span class="sub">${t("k.in_period", { n: nf(tr.length, 0) })}</span></h3>
+      el.innerHTML = `<h3>${t("k.days")} <span class="sub">${t(tr.length === 1 ? "k.in_period_one" : "k.in_period", { n: nf(tr.length, 0) })}</span></h3>
         <div class="hint">${t("k.intensity")}</div>${this._clsBar(tot)}<div class="legend">${this._kLegendAbs()}</div>
         ${keys.map((d) => {
           const xs = days[d], km = xs.reduce((a, x) => a + (x.km || 0), 0), dose = xs.reduce((a, x) => a + (x.dose_usv || 0), 0);
@@ -2021,7 +2033,7 @@
 
     _kLegendAbs() {
       const cl = (this._trk || {}).classes || [0.1, 0.2, 0.5, 1, 5], edges = [0, ...cl];
-      return edges.map((e, i) => `<span><i style="background:${KCOL[i]}"></i>${i < cl.length ? `< ${nf(edges[i + 1], edges[i + 1] < 1 ? 1 : 0)}` : `≥ ${nf(e, 0)}`}</span>`).join("") + "<span>µSv/h</span>";
+      return "<span><b>µSv/h</b></span>" + edges.map((e, i) => `<span><i style="background:${KCOL[i]}"></i>${i < cl.length ? `< ${nf(edges[i + 1], edges[i + 1] < 1 ? 1 : 0)}` : `≥ ${nf(e, 0)}`}</span>`).join("");
     }
 
     _kHotList(hs, bg) {
@@ -2035,7 +2047,7 @@
       const d = this._trkData;
       if (!d) {
         const g = this._grid;
-        el.innerHTML = `<h3>${t("k.hotspots")}</h3>${g ? this._kHotList(g.hotspots, g.background) + `<p class="note">${t("k.grid_note", { m: nf(g.size_m, 0) })}</p>` : `<div class="empty">${t("k.loading")}</div>`}`;
+        el.innerHTML = `<h3>${t("k.hotspots")}</h3>${g ? (this._kTracks().length ? this._kHotList(g.hotspots, g.background) : `<p class="note">${t("k.hot_empty")}</p>`) + `<p class="note">${t("k.grid_note", { m: nf(g.size_m, 0) })}</p>` : `<div class="empty">${t("c.loading")}</div>`}`;
         el.querySelectorAll("[data-khot]").forEach((b) => b.addEventListener("click", () => { const h = g.hotspots[+b.dataset.khot]; this._kFly(h); }));
         return;
       }
@@ -2092,14 +2104,22 @@
     _kImport(el) {
       const wh = (this._trk || {}).webhook || {};
       const url = wh.external || wh.internal || (wh.path ? location.origin + wh.path : "");
+      if (this._hass && this._hass.user && !this._hass.user.is_admin) {
+        el.innerHTML = `<h3>${t("k.import_title")}</h3><p class="note">${t("k.admin_only")}</p>`;
+        return;
+      }
+      const op = this._view.kSteps || [false, false];
       el.innerHTML = `<h3>${t("k.import_title")}</h3>
-        <div class="bar"><button class="btn" id="kpick">${t("k.import_pick")}</button><input type="file" id="kfile" multiple hidden accept=".rctrk,.gpx,.json,.zip,.csv,.xml"><span id="kupres"></span></div>
+        <div class="bar"><button class="btn" id="kpick">${t("k.import_pick")}</button><input type="file" id="kfile" multiple hidden accept=".rctrk,.gpx,.json,.zip,.csv,.xml"><span id="kupres">${this._view.kUpRes || ""}</span></div>
         ${url ? `<div class="hint" style="margin-top:8px">${t("k.hook")}</div><div class="url" id="kurl">${esc(url)}</div>
           <div class="bar" style="margin-top:8px"><button class="btn" id="kcopy">${t("k.hook_copy")}</button><button class="btn" id="krenew">${t("k.hook_renew")}</button></div>
           <p class="note">${wh.external ? t("k.hook_ext") : t("k.hook_int")} ${t("k.hook_secret")}</p>` : ""}
-        <details class="steps"><summary>${t("k.ios_title")}</summary>${t("k.ios_steps")}</details>
-        <details class="steps"><summary>${t("k.android_title")}</summary>${t("k.android_steps")}</details>
+        <details class="steps"${op[0] ? " open" : ""}><summary>${t("k.ios_title")}</summary>${t("k.ios_steps")}</details>
+        <details class="steps"${op[1] ? " open" : ""}><summary>${t("k.android_title")}</summary>${t("k.android_steps")}</details>
         <p class="note">${t("k.privacy")}</p>`;
+      el.querySelectorAll("details.steps").forEach((d, i) => d.addEventListener("toggle", () => {
+        const v = (this._view.kSteps || [false, false]).slice(); v[i] = d.open; this._view.kSteps = v;
+      }));
       const inp = el.querySelector("#kfile");
       el.querySelector("#kpick").addEventListener("click", () => inp.click());
       inp.addEventListener("change", () => this._kUpload([...inp.files], el.querySelector("#kupres")));
@@ -2131,11 +2151,11 @@
         const r = await this._hass.fetchWithAuth(url, { method: "POST", body: fd });
         const j = await r.json();
         if (!r.ok) throw new Error(j.message || r.statusText);
-        el.innerHTML = j.results.map((x) => x.error ? `<span class="err">${esc(x.name)}: ${esc(tx(x.error))}</span>` : `✓ ${esc(x.name)}`).join(" · ");
+        this._view.kUpRes = el.innerHTML = j.results.map((x) => x.error ? `<span class="err">${esc(x.name)}: ${esc(tx(x.error))}</span>` : `${x.duplicate ? t("i.dup") : "✓"} ${esc(x.name)}`).join(" · ");
         await this._loadTracks(); this._gridKey = null;
         const tid = (j.results.find((x) => (x.tracks || []).length) || {}).tracks;
         if (tid) await this._openTrack(tid[0]); else this._render();
-      } catch (e) { el.innerHTML = `<span class="err">${t("i.upload_failed", { err: esc(e.message) })}</span>`; }
+      } catch (e) { this._view.kUpRes = el.innerHTML = `<span class="err">${t("i.upload_failed", { err: esc(e.message) })}</span>`; }
     }
 
     async _kInit() {
@@ -2144,10 +2164,12 @@
       catch (e) { const m = this.shadowRoot.getElementById("kmap"); if (m) m.innerHTML = `<div class="empty">${t("k.map_failed", { err: esc(e.message) })}</div>`; return; }
       const el = this.shadowRoot.getElementById("kmap");
       if (!el || this._mapObj) return;
-      const map = L.map(el, { preferCanvas: true, worldCopyJump: true });
-      const osm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19,
+      const map = L.map(el, { preferCanvas: true, worldCopyJump: true, scrollWheelZoom: false });
+      map.on("click focus", () => map.scrollWheelZoom.enable());
+      map.on("mouseout blur", () => map.scrollWheelZoom.disable());
+      const osm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, referrerPolicy: "strict-origin-when-cross-origin",
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' });
-      const dark = L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", { maxZoom: 20, subdomains: "abcd",
+      const dark = L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", { maxZoom: 20, subdomains: "abcd", referrerPolicy: "strict-origin-when-cross-origin",
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>' });
       (this._view.mapLayer === "dark" ? dark : osm).addTo(map);
       L.control.layers({ [t("k.layer_osm")]: osm, [t("k.layer_dark")]: dark }, null, { position: "topright" }).addTo(map);
@@ -2188,7 +2210,13 @@
         this._drawSig = sig;
         this._kLayer.clearLayers(); this._cursor = null;
         L.polyline(pts.map((p) => [p[1], p[2]]), { color: "#8b9aa6", weight: 2, opacity: 0.5, interactive: false }).addTo(this._kLayer);
-        for (const p of pts) {
+        const step = Math.ceil(pts.length / 4000);
+        const shown = step <= 1 ? pts : pts.filter((_p, i) => i % step === 0).map((_p, k) => {
+          let best = pts[k * step];
+          for (let i = k * step + 1; i < Math.min(pts.length, (k + 1) * step); i++) if (pts[i][3] > best[3]) best = pts[i];
+          return best;
+        });
+        for (const p of shown) {
           const faint = minV && p[3] < minV;
           L.circleMarker([p[1], p[2]], { radius: faint ? 2 : 4, stroke: false, fillColor: faint ? "#8b9aa6" : this._kColor(p[3], bg), fillOpacity: faint ? 0.35 : 0.9 })
             .bindPopup(() => esc(t("k.popup_pt", { v: nf(p[3], 3), t: new Date(p[0] * 1000).toLocaleString(LOC()) }))).addTo(this._kLayer);
@@ -2200,16 +2228,20 @@
       }
       const z = map.getZoom(), level = z >= 16 ? 0 : z >= 14 ? 1 : z >= 11 ? 2 : 3;
       const [a, b] = this._kRange();
-      const key = `${this._view.mapRange || "30d"}|${level}|${((this._trk || {}).tracks || []).length}`;
+      const key = `${this._view.mapRange || "30d"}|${level}|${((this._trk || {}).tracks || []).map((x) => x.id + ":" + x.points).join(",")}`;
       if (this._gridKey !== key) {
         this._gridKey = key;
-        try { this._grid = await this._msg("track_grid", { start: a, end: b, level }); }
-        catch (e) { this._grid = { cells: [], hotspots: [], size_m: 0, error: e.message }; }
+        this._gridPending = true;
+        let res;
+        try { res = await this._msg("track_grid", { start: a, end: b, level }); }
+        catch (e) { res = { cells: [], hotspots: [], size_m: 0, error: e.message }; }
         if (this._gridKey !== key || !this._mapObj) return;
+        this._grid = res; this._gridPending = false; this._gridSeq = (this._gridSeq || 0) + 1;
         const side = this.shadowRoot.getElementById("kside"); if (side && !this._trkData) this._kSide(side);
       }
+      if (this._gridPending) return;
       const g = this._grid || { cells: [] };
-      const sig = `g|${this._gridKey}|${g.cells.length}|${this._view.mapColor}|${minV}`;
+      const sig = `g|${this._gridSeq}|${this._view.mapColor}|${minV}`;
       if (this._drawSig === sig) return;
       this._drawSig = sig;
       this._kLayer.clearLayers(); this._cursor = null;
@@ -2228,7 +2260,7 @@
       body.innerHTML = `<div class="grid g2 g21"><div class="p"><h3>${t("i.title")}</h3>
           <div class="drop" id="drop"><b>${t("i.drop")}</b> ${t("i.or")} <button class="btn" id="pick">${t("i.pick")}</button>
             <input type="file" id="file" multiple hidden></div>
-          <div id="upres"></div>
+          <div id="upres">${this._view.upRes || ""}</div>
           <p class="note">${t("i.note")}</p>
           <p class="note">${fo.path ? t("i.folder", { path: `<b>${esc(fo.path)}</b>` }) + (fo.last ? " – " + t(fo.count === 1 ? "i.folder_last_one" : "i.folder_last", { t: when(fo.last), n: nf(fo.count || 0, 0) }) : "")
             : t("i.folder_off")}</p>${fo.path && fo.error ? `<div class="err">${t("i.folder_error", { err: esc(tx(fo.error)) })}</div>` : ""}</div>
@@ -2258,12 +2290,12 @@
         const r = await this._hass.fetchWithAuth(url, { method: "POST", body: fd });
         const j = await r.json();
         if (!r.ok) throw new Error(j.message || r.statusText);
-        el.innerHTML = j.results.map((x) => x.error ? `<div class="err">${esc(x.name)}: ${esc(tx(x.error))}</div>`
-          : `<p class="note">✓ ${esc(x.name)}: ${esc(tx(x.summary))}</p>`).join("");
+        this._view.upRes = el.innerHTML = j.results.map((x) => x.error ? `<div class="err">${esc(x.name)}: ${esc(tx(x.error))}</div>`
+          : `<p class="note">${x.duplicate ? t("i.dup") : "✓"} ${esc(x.name)}: ${esc(tx(x.summary))}</p>`).join("");
         await this._load();
         const okOne = j.results.find((x) => !x.error);
         if (okOne) this._openImport(okOne.id);
-      } catch (e) { el.innerHTML = `<div class="err">${t("i.upload_failed", { err: esc(e.message) })}</div>`; }
+      } catch (e) { this._view.upRes = el.innerHTML = `<div class="err">${t("i.upload_failed", { err: esc(e.message) })}</div>`; }
     }
 
     async _openImport(id) {
@@ -2288,7 +2320,8 @@
             <div><div class="k">${t("i.mean")}</div><div class="v">${nf(s.dose_mean, 3)} µSv/h</div></div>
             <div><div class="k">${t("i.max")}</div><div class="v">${nf(s.dose_max, 3)} µSv/h</div></div></div>
             <canvas id="trk${i}" style="margin-top:10px"></canvas>
-            ${(im.tracks || []).length ? `<div class="bar" style="margin-top:8px"><button class="btn" data-openmap="${esc(im.tracks[Math.min(im.items.slice(0, i).filter((x) => x.kind === "track").length, im.tracks.length - 1)])}">${t("k.open_map")}</button></div>` : ""}
+            ${(() => { const tid = im.track_map ? im.track_map[String(i)] : (im.tracks || [])[Math.min(im.items.slice(0, i).filter((x) => x.kind === "track").length, (im.tracks || []).length - 1)];
+              return tid ? `<div class="bar" style="margin-top:8px"><button class="btn" data-openmap="${esc(tid)}">${t("k.open_map")}</button></div>` : ""; })()}
             ${s.dose_max_at ? `<p class="note">${t("i.map_note", { t: esc(when(s.dose_max_at.t)),
               link: `style="color:var(--blue)" target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat=${s.dose_max_at.lat}&mlon=${s.dose_max_at.lon}#map=17/${s.dose_max_at.lat}/${s.dose_max_at.lon}"` })}</p>` : ""}`;
         } else {

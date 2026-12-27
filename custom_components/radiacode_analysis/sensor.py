@@ -338,7 +338,8 @@ class BfsSensor(RadiacodeAnalysisEntity, SensorEntity):
         return {"station": b.get("name"), "station_id": b.get("kenn"), "distance_km": b.get("distance_km"),
                 "height_m": b.get("height"), "measured_until": b.get("end"), "cosmic_usv_h": b.get("cosmic"),
                 "terrestrial_usv_h": b.get("terrestrial"), "median_7d_usv_h": b.get("median_7d"),
-                "change_pct": b.get("station_change"), "error": b.get("error")}
+                "change_pct": b.get("station_change"),
+                "error": pick(b["error"], lang_of(self.hass.config.language)) if b.get("error") else None}
 
 
 class BfsCompareSensor(RadiacodeAnalysisEntity, SensorEntity):

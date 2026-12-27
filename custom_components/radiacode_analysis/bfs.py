@@ -18,6 +18,9 @@ STALE_S = 6 * 3600
 KENN = re.compile(r"^\d{9}$")
 
 
+MAX_KM = 50.0
+
+
 class BfsError(Exception):
     pass
 
@@ -56,7 +59,7 @@ def station(feature: dict) -> dict | None:
             "end": ts(p.get("end_measure")), "unit": p.get("unit"), "validated": p.get("validated")}
 
 
-def nearest(features: list[dict], lat: float, lon: float) -> dict | None:
+def nearest(features: list[dict], lat: float, lon: float, max_km: float = MAX_KM) -> dict | None:
     best = None
     for f in features:
         st = station(f)
@@ -65,7 +68,7 @@ def nearest(features: list[dict], lat: float, lon: float) -> dict | None:
         d = distance_km(lat, lon, st["lat"], st["lon"])
         if best is None or d < best["distance_km"]:
             best = {**st, "distance_km": d}
-    return best
+    return best if best is not None and best["distance_km"] <= max_km else None
 
 
 def parse_series(data: dict) -> list[tuple[float, float]]:

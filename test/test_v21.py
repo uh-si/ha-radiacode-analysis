@@ -3,10 +3,12 @@ import re
 import time
 from dataclasses import replace
 from datetime import UTC, datetime
+from pathlib import Path
 from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
 import numpy as np
+import pytest
 import rc
 import synth
 from aiohttp import FormData
@@ -419,8 +421,9 @@ async def test_bfs_comparison(hass):
                           name="Radiacode 103", serial="RC-103-000001", title="Radiacode Analyse – Radiacode 103")
         assert await hass.config_entries.async_setup(entry2.entry_id)
         await hass.async_block_till_done()
-        assert entry2.runtime_data.bfs["error"] == "HTTP 503"
-        assert entry2.runtime_data.bfs_summary()["error"] == "HTTP 503"
+        assert entry2.runtime_data.bfs["error"] == {"de": "HTTP 503", "en": "HTTP 503"}
+        assert entry2.runtime_data.bfs_summary()["error"]["en"] == "HTTP 503"
+        assert hass.states.get("sensor.radiacode_103_dosisleistung_bfs_messstelle").attributes["error"] == "HTTP 503"
         await hass.config_entries.async_unload(entry2.entry_id)
         await hass.async_block_till_done()
 
@@ -502,11 +505,13 @@ async def test_tracks_import_webhook_and_delete(hass, hass_ws_client, hass_clien
     assert m["result"]["tracks"] == [tid]
 
     path = res["webhook"]["path"]
+    n_imp = len(mgr.data["imports"])
     fd = FormData()
     fd.add_field("file", data, filename="Spaziergang.rctrk")
     r = await anon.post(path, data=fd)
     txt = await r.text()
     assert r.status == 200 and "Schon vorhanden: Spaziergang" in txt, txt
+    assert len(mgr.data["imports"]) == n_imp
     longer = synth.track_text("Spaziergang", 300)
     r = await anon.post(path + "?name=lang.rctrk&lang=en", data=longer)
     txt = await r.text()
@@ -567,3 +572,58 @@ async def test_report_sections_texts(hass):
         txt = pdf_text(report.build_report(ctx, lang))
         for w in words:
             assert w in txt, (lang, w, txt)
+
+
+def test_map_tiles_send_referrer():
+    card = (Path(__file__).resolve().parents[1] / "custom_components" / DOMAIN / "frontend" / "radiacode-analyse-card.js").read_text("utf-8")
+    layers = re.findall(r'L\.tileLayer\("[^"]+", \{([^\n]*)', card)
+    assert len(layers) == 2 and all('referrerPolicy: "strict-origin-when-cross-origin"' in x for x in layers), layers
+
+
+def test_review_fixes_units():
+    from custom_components.radiacode_analysis import importers
+    d = stats.DoseTracker({}, TZ)
+    t0 = 1798300000.0
+    assert not any(d.add(t0 + i * 150, 0.1, True) for i in range(5))
+    d = stats.DoseTracker({}, TZ)
+    assert sum(d.add(t0 + i * 150, 0.1, True, max_gap=375) for i in range(5)) == 4
+    d.add(t0 + 10 * 86400, 0.1, True)
+    assert d.add(t0 + 700, 0.1, True) is False and d.d["last"] == t0 + 700
+    assert d.add(t0 + 705, 0.1, True)
+    feats = [{"properties": {"kenn": "031020004", "name": "Fern", "site_status": 1, "value": 0.1, "end_measure": "2026-12-27T00:00:00Z"},
+              "geometry": {"coordinates": [10.0, 54.0]}}]
+    assert bfs.nearest(feats, 50.0, 8.0) is None and bfs.nearest(feats, 53.9, 10.0)["kenn"] == "031020004"
+    with pytest.raises(importers.ImportError_):
+        importers.parse_file("x.zip", b"PK\x03\x04broken")
+    with pytest.raises(importers.ImportError_):
+        importers.parse_file("x.gpx", b'<gpx><trk><trkseg><trkpt lon="8"><ele>0.1</ele></trkpt></trkseg></trk></gpx>')
+    assert importers._track(123, 456, [])["name"] == "123"
+
+
+async def test_review_fixes_ha(hass, hass_ws_client, hass_client, hass_client_no_auth, hass_read_only_access_token):
+    entry, mgr, feed = await setup(hass)
+    anon = await hass_client_no_auth()
+    path = mgr.webhook_info()["path"]
+    fd = FormData()
+    fd.add_field("file", b"PK\x03\x04broken", filename="kaputt.zip")
+    r = await anon.post(path, data=fd)
+    txt = await r.text()
+    assert r.status == 422 and "kaputt.zip" in txt and txt.strip(), txt
+    ro = await hass_ws_client(hass, hass_read_only_access_token)
+    await ro.send_json({"id": 1, "type": f"{DOMAIN}/tracks"})
+    m = await ro.receive_json()
+    assert m["success"] and m["result"]["webhook"] is None
+    ws = await hass_ws_client(hass)
+    await ws.send_json({"id": 2, "type": f"{DOMAIN}/tracks"})
+    m = await ws.receive_json()
+    assert m["result"]["webhook"]["path"] == path
+    client = await hass_client()
+    fd = FormData()
+    fd.add_field("file", synth.track_text("Eins", 120), filename="eins.rctrk")
+    r = await client.post(f"/api/{DOMAIN}/import", data=fd)
+    res = (await r.json())["results"][0]
+    await ws.send_json({"id": 3, "type": f"{DOMAIN}/import_get", "import_id": res["id"]})
+    m = await ws.receive_json()
+    assert m["result"]["track_map"] == {"0": res["tracks"][0]}
+    await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()

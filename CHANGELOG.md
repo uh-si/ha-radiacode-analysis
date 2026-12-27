@@ -1,5 +1,41 @@
 # Changelog / Änderungsprotokoll
 
+## 2.1.1 – 27.12.2026
+
+### Behoben
+
+- **Karte:** OpenStreetMap lieferte in Home Assistant statt der Kartenbilder den Hinweis „Access blocked“, weil Home Assistant keine Herkunftsangabe mitschickt. Die Karte sendet jetzt die Adresse von Home Assistant (ohne Pfad) mit, wie es die Nutzungsregeln von OpenStreetMap verlangen.
+- **Import:** Wird eine Strecke ein zweites Mal gesendet, entsteht kein zusätzlicher Eintrag unter „Importe“ mehr; die Karte zeigt „Schon vorhanden“.
+- **Radon-Mittelwerte:** Hinweis, solange noch keine Mittelwerte vorliegen (nach etwa 6 Messstunden).
+- **Karte:** Beim Scrollen lag die Karte über der oberen Menüleiste von Home Assistant.
+- **Hotspots:** Ohne Strecken im Zeitraum steht „Keine Strecken im Zeitraum“ statt „Keine Hotspots“.
+- **Upload-Adresse:** Fehlerhafte Dateien bekommen eine verständliche Rückmeldung statt einer leeren Antwort; höchstens 20 Dateien und 50 MB je Sendung. Eine neu erzeugte Adresse wird sofort gespeichert.
+- **Berechtigungen:** Die Upload-Adresse sehen und Strecken importieren können nur Administratoren.
+- **Dosis am Standort:** zählt auch bei einer Abfrage der Messwerte seltener als alle 2 Minuten; verträgt eine einmal falsch gestellte Uhr.
+- **Radon:** Bei anhaltendem Regen werden alle Stunden als „nach Regen“ erkannt; der Bezugswert bleibt über einen Neustart erhalten.
+- **BfS-Vergleich:** nur Messstellen bis 50 km Entfernung; Fehlermeldungen übersetzt; Achsenbeschriftung im 7-Tage-Verlauf eindeutig.
+- **Baustoff-Auswertung:** rechnet im Hintergrund und bremst Home Assistant nicht mehr.
+- **Strecken:** Eine Strecke mit einer Zahl als Namen lässt sich importieren; „Auf der Karte zeigen“ öffnet immer die richtige Strecke; beim Löschen eines Imports bleibt eine Strecke erhalten, die ein anderer Import noch enthält; sehr lange Strecken werden auf dem Handy flüssig gezeichnet.
+- **Karte:** Das Mausrad zoomt die Karte erst nach einem Klick hinein und scrollt sonst die Seite; Rückmeldungen nach dem Hochladen und geöffnete Anleitungen bleiben stehen; „1 Strecke im Zeitraum“.
+
+### English
+
+#### Fixed
+
+- **Map:** OpenStreetMap returned an “Access blocked” notice instead of the map images in Home Assistant, because Home Assistant sends no referrer. The map now sends the address of Home Assistant (without a path), as required by the OpenStreetMap usage policy.
+- **Import:** sending a track a second time no longer creates an additional entry under “Imports”; the card shows “Already there”.
+- **Radon averages:** a note while no averages are available yet (after about 6 measuring hours).
+- **Map:** when scrolling, the map covered the top bar of Home Assistant.
+- **Hotspots:** without tracks in the period, the card shows “No tracks in this period” instead of “No hotspots”.
+- **Upload address:** faulty files get an understandable reply instead of an empty answer; at most 20 files and 50 MB per upload. A newly created address is saved at once.
+- **Permissions:** only administrators can see the upload address and import tracks.
+- **Dose at your location:** also counts when readings are polled less often than every 2 minutes; copes with a clock that was once set wrong.
+- **Radon:** during lasting rain, all hours are recognized as “after rain”; the reference value survives a restart.
+- **BfS comparison:** only stations up to 50 km away; error messages translated; unambiguous axis labels in the 7-day history.
+- **Building material analysis:** runs in the background and no longer slows down Home Assistant.
+- **Tracks:** a track with a number as its name can be imported; “Show on the map” always opens the right track; deleting an import keeps a track that another import still contains; very long tracks are drawn smoothly on phones.
+- **Map:** the mouse wheel only zooms the map after a click and otherwise scrolls the page; feedback after uploading and opened instructions stay visible; “1 track in this period”.
+
 ## 2.1.0 – 27.12.2026
 
 ### Neu

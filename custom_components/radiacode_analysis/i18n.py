@@ -303,6 +303,8 @@ CATALOG: dict[str, dict] = {
     "imp.zip_empty": {"de": "im Archiv war keine lesbare Radiacode-Datei",
                       "en": "the archive contained no readable Radiacode file"},
     "imp.unknown": {"de": "Dateiformat nicht erkannt", "en": "file format not recognized"},
+    "bfs.no_station": {"de": "keine Messstelle im Umkreis von {km} km", "en": "no station within {km} km"},
+    "bfs.not_found": {"de": "Messstelle nicht gefunden", "en": "station not found"},
     "imp.unreadable": {"de": "Datei nicht lesbar", "en": "file is not readable"},
     "imp.no_file": {"de": "keine Datei im Upload", "en": "no file in the upload"},
     "imp.unit_gpx": {"de": "µR/h (aus der GPX-Höhenangabe)", "en": "µR/h (from the GPX elevation field)"},
