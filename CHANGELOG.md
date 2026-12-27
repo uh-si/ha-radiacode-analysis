@@ -1,5 +1,21 @@
 # Changelog / Änderungsprotokoll
 
+## 2.2.2 – 27.12.2026
+
+### Behoben
+
+- **Sehr kurze Halbwertszeiten** wurden in Computerschreibweise angezeigt (etwa „1.0e-7 s“ bei Uran-236m). Jetzt stehen sie in Nanosekunden oder Pikosekunden („100 ns“, „280 ns“), noch kürzere als Zehnerpotenz mit Dezimalkomma („4,1 · 10⁻²² s“).
+- Sehr kleine Linienanteile in der Energiesuche und in der Linienliste beim Antippen im Spektrum-Labor zeigen „< 0,001 %“ statt „0,00 %“.
+- Die Achsenbeschriftung im PDF-Messprotokoll schreibt kleine Werte mit Dezimalkomma statt etwa „1e-05“.
+
+### English
+
+#### Fixed
+
+- **Very short half-lives** were shown in computer notation (e.g. “1.0e-7 s” for uranium-236m). They are now given in nanoseconds or picoseconds (“100 ns”, “280 ns”), even shorter ones as a power of ten (“4.1 · 10⁻²² s”).
+- Very small line fractions in the energy search and in the line list when tapping the spectrum lab show “< 0.001 %” instead of “0.00 %”.
+- The axis labels in the PDF measurement report no longer show small values as, e.g., “1e-05”.
+
 ## 2.2.1 – 27.12.2026
 
 ### Verbessert

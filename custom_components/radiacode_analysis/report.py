@@ -221,7 +221,7 @@ class _Layout:
             if 10 ** p >= lo:
                 yy = Y(10 ** p)
                 self.pdf.line(L, yy, L + W, yy, 0.3, (0.88, 0.9, 0.92))
-                lbl = _n(10 ** p, ",.0f", self.lang) if p >= 0 else f"{10 ** p:g}"
+                lbl = _n(10 ** p, f",.{max(0, -p)}f", self.lang)
                 self.pdf.text(L - 3, yy + 2.5, lbl, 7, color=GREY, align="right")
             p += 1
         self.pdf.text(self.left, T - 2, ylabel, 7, color=GREY)

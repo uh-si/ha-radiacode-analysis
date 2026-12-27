@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  const VERSION = "2.2.1";
+  const VERSION = "2.2.2";
   const TAG = "radiacode-analyse-card";
   if (customElements.get(TAG)) return;
   const D = "radiacode_analysis";
@@ -613,9 +613,13 @@
   const halfLife = (s) => {
     if (s == null) return t("hl.stable");
     const u = [[31557600e9, t("hl.gy")], [31557600e6, t("hl.my")], [31557600, t("hl.y")], [86400, t("hl.d")],
-      [3600, t("hl.h")], [60, t("hl.min")], [1, t("hl.s")], [1e-3, "ms"], [1e-6, "µs"]];
-    for (const [f, n] of u) if (s >= f) return `${nf(s / f, s / f >= 100 ? 0 : s / f >= 10 ? 1 : 2)} ${n}`;
-    return `${s.toExponential(1)} s`;
+      [3600, t("hl.h")], [60, t("hl.min")], [1, t("hl.s")], [1e-3, "ms"], [1e-6, "µs"], [1e-9, "ns"], [1e-12, "ps"]];
+    for (const [f, n] of u) if (s >= f * 0.9995) { const v = s / f; return `${nf(v, v >= 99.95 ? 0 : v >= 9.995 ? 1 : 2)} ${n}`; }
+    if (!(s > 0)) return "–";
+    let ex = Math.floor(Math.log10(s)), m = s / 10 ** ex;
+    if (m >= 9.95) { m /= 10; ex += 1; }
+    const sup = String(ex).replace(/[-0-9]/g, (c) => "⁻⁰¹²³⁴⁵⁶⁷⁸⁹"["-0123456789".indexOf(c)]);
+    return `${nf(m, 1)} · 10${sup} s`;
   };
   const niceStep = (span, n) => {
     const raw = span / Math.max(1, n), m = Math.pow(10, Math.floor(Math.log10(raw)));
@@ -1654,7 +1658,7 @@
           <table><tr><th>${t("an.nuclide")}</th><th class="r">${t("lk.line")}</th><th class="r">${t("lk.intensity")}</th><th>${t("lk.half_life")}</th></tr>
           ${r.lines.slice(0, 25).map((l) => `<tr class="click" data-sym="${esc(l.symbol)}"><td>${esc(l.name)}${l.annihilation ? " (β⁺)" : ""}
             ${l.library && tx(l.library) !== l.name ? `<br><span class="hint">${esc(tx(l.library))}${isKnown(l) ? " · " + t("lk.found") : ""}</span>` : ""}</td><td class="r">${nf(l.energy, 1)}</td>
-            <td class="r">${nf(l.intensity * 100, l.intensity < 0.1 ? 2 : 1)} %</td><td>${halfLife(l.half_life)}</td></tr>`).join("")}</table>`;
+            <td class="r">${pctN(l.intensity)} %</td><td>${halfLife(l.half_life)}</td></tr>`).join("")}</table>`;
         el.querySelectorAll("tr[data-sym]").forEach((tr) => tr.addEventListener("click", () => { this._dbOpen(tr.dataset.sym); }));
       } catch (err) { el.innerHTML = `<div class="err">${esc(err.message)}</div>`; }
     }
@@ -2469,7 +2473,7 @@
       const byEnergy = r[0] && r[0].energy != null;
       el.innerHTML = `<table><tr><th>${t("an.nuclide")}</th>${byEnergy ? `<th class="r">${t("lk.line")}</th><th class="r">${t("lk.intensity")}</th>` : ""}<th>${t("lk.half_life")}</th></tr>
         ${r.slice(0, 60).map((x) => `<tr class="click" data-sym="${esc(x.symbol)}"><td>${esc(x.name)}${x.annihilation ? " (β⁺)" : ""}</td>
-          ${byEnergy ? `<td class="r">${nf(x.energy, 1)}</td><td class="r">${nf(x.intensity * 100, x.intensity < 0.1 ? 2 : 1)} %</td>` : ""}
+          ${byEnergy ? `<td class="r">${nf(x.energy, 1)}</td><td class="r">${pctN(x.intensity)} %</td>` : ""}
           <td>${halfLife(x.half_life)}</td></tr>`).join("")}</table>`;
       el.querySelectorAll("tr[data-sym]").forEach((tr) => tr.addEventListener("click", () => this._dbOpen(tr.dataset.sym)));
     }
