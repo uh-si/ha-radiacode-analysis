@@ -225,7 +225,7 @@ async def test_dose_statistics_from_device(hass):
     entry, mgr, feed = await setup(hass)
     c = rc.coordinator(hass)
     base = c.data
-    clock = [time.time()]
+    clock = [math.floor(time.time() / 3600) * 3600 + 600]
     with patch("custom_components.radiacode_analysis.manager.time.time", side_effect=lambda: clock[0]):
         for i in range(13):
             clock[0] += 5.0
