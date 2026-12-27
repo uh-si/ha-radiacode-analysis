@@ -36,6 +36,32 @@ start_measurement:
           step: 0.1
           unit_of_measurement: "%"
           mode: box
+    kind:
+      default: food
+      selector:
+        select:
+          translation_key: kind
+          options:
+            - food
+            - material
+            - other
+    intake:
+      example: 200
+      selector:
+        number:
+          min: 0
+          max: 100000
+          step: 1
+          unit_of_measurement: g
+          mode: box
+    usage:
+      default: bulk
+      selector:
+        select:
+          translation_key: usage
+          options:
+            - bulk
+            - surface
     entry_id:
       selector:
         config_entry:

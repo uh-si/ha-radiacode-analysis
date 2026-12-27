@@ -55,7 +55,10 @@
           "spectrum_interval": "Spektrum auslesen alle",
           "acknowledged_writes": "Bluetooth-Schreibvorgänge bestätigen lassen (experimentell)",
           "rain_entity": "Regensensor (optional)",
-          "import_folder": "Ordner für den automatischen Import (optional)"
+          "import_folder": "Ordner für den automatischen Import (optional)",
+          "snow_entity": "Schneesensor (optional)",
+          "bfs_compare": "Mit der nächsten BfS-Messstelle vergleichen",
+          "bfs_station": "Kennung der BfS-Messstelle (optional)"
         },
         "data_description": {
           "live_window_min": "Die letzten Minuten werden mit dem Hintergrund verglichen, um neue Quellen zu erkennen.",
@@ -64,12 +67,16 @@
           "spectrum_interval": "Das Spektrum ist die größte Bluetooth-Übertragung. 0 schaltet das regelmäßige Auslesen ab; die Analyse erhält dann nur noch bei Probenmessungen neue Spektren.",
           "acknowledged_writes": "Kann bei manchen Verbindungen helfen, andere aber verlangsamen oder hängen lassen. Nur zum Testen der Verbindung einschalten.",
           "rain_entity": "Ein Regensensor, Niederschlagsmesser oder eine Wetter-Entität. Ist die Radon-Anzeige kurz nach Regen erhöht, wird das vermerkt.",
-          "import_folder": "Neue Dateien in diesem Ordner werden automatisch eingelesen, z. B. /media/radiacode. Der Medienordner ist für Home Assistant bereits freigegeben, andere Ordner müssen unter allowlist_external_dirs eingetragen sein."
+          "import_folder": "Neue Dateien in diesem Ordner werden automatisch eingelesen, z. B. /media/radiacode. Der Medienordner ist für Home Assistant bereits freigegeben, andere Ordner müssen unter allowlist_external_dirs eingetragen sein.",
+          "snow_entity": "Ein Sensor für die Schneehöhe, ein binärer Sensor oder eine Wetter-Entität. Eine Schneedecke schirmt die Strahlung aus dem Boden ab; Zeiten mit Schnee werden in der Dosis-Statistik vermerkt.",
+          "bfs_compare": "Holt alle 30 Minuten die Ortsdosisleistung einer Messstelle des Bundesamts für Strahlenschutz (BfS). Braucht Internet und funktioniert nur in Deutschland. Dein Standort wird nicht übertragen: Die nächste Messstelle wird in Home Assistant ermittelt.",
+          "bfs_station": "Die 9-stellige Kennung von odlinfo.bfs.de, z. B. 031020004. Leer: die Messstelle, die dem in Home Assistant eingestellten Standort am nächsten liegt."
         }
       }
     },
     "error": {
-      "folder_not_allowed": "Auf diesen Ordner darf Home Assistant nicht zugreifen. Verwende einen Ordner unter /media oder trage ihn unter allowlist_external_dirs ein."
+      "folder_not_allowed": "Auf diesen Ordner darf Home Assistant nicht zugreifen. Verwende einen Ordner unter /media oder trage ihn unter allowlist_external_dirs ein.",
+      "invalid_station": "Die Kennung besteht aus 9 Ziffern."
     }
   },
   "entity": {
@@ -234,6 +241,51 @@
       },
       "spectrum": {
         "name": "Spektrum"
+      },
+      "dose_today": {
+        "name": "Dosis heute"
+      },
+      "dose_month": {
+        "name": "Dosis diesen Monat"
+      },
+      "dose_year": {
+        "name": "Dosis dieses Jahr"
+      },
+      "dose_today_excess": {
+        "name": "Dosis über Hintergrund heute"
+      },
+      "dose_month_excess": {
+        "name": "Dosis über Hintergrund diesen Monat"
+      },
+      "dose_year_excess": {
+        "name": "Dosis über Hintergrund dieses Jahr"
+      },
+      "dose_annual": {
+        "name": "Jahresdosis (Hochrechnung)"
+      },
+      "radon_24h": {
+        "name": "Radon-Folgeprodukte 24-Stunden-Mittel"
+      },
+      "radon_7d": {
+        "name": "Radon-Folgeprodukte 7-Tage-Mittel"
+      },
+      "radon_30d": {
+        "name": "Radon-Folgeprodukte 30-Tage-Mittel"
+      },
+      "radon_1y": {
+        "name": "Radon-Folgeprodukte Jahresmittel"
+      },
+      "bfs_dose_rate": {
+        "name": "Dosisleistung BfS-Messstelle"
+      },
+      "bfs_comparison": {
+        "name": "Vergleich mit BfS-Messstelle",
+        "state": {
+          "normal": "Normal",
+          "local": "Nur hier erhöht",
+          "regional": "In der Region erhöht",
+          "station": "Nur an der Messstelle erhöht"
+        }
       }
     },
     "binary_sensor": {
@@ -347,6 +399,18 @@
           "name": "Kaliumgehalt",
           "description": "Kaliumanteil des Kalibrierstoffs in Prozent (reines Kaliumchlorid: 52,4)"
         },
+        "kind": {
+          "name": "Probenart",
+          "description": "Lebensmittel (mit Verzehrdosis), Baustoff oder Gestein (mit Aktivitätsindex) oder Sonstiges"
+        },
+        "intake": {
+          "name": "Verzehr pro Woche",
+          "description": "Bei Lebensmitteln: gegessene Gramm pro Woche; daraus ergibt sich die zusätzliche Dosis pro Jahr"
+        },
+        "usage": {
+          "name": "Verwendung",
+          "description": "Bei Baustoffen: massiv verbaut (Beton, Mauerwerk) oder als Oberfläche (Fliesen, Platten)"
+        },
         "entry_id": {
           "name": "Gerät",
           "description": "Nur nötig bei mehreren Geräten"
@@ -426,6 +490,21 @@
             "description": "Die Integration „{name}“ ist noch eingerichtet. Radiacode Analyse verbindet sich jetzt selbst per Bluetooth mit dem Gerät, und zwei Integrationen können nicht gleichzeitig verbunden sein.\n\nBeim Übernehmen kommen die bisherigen Entitäten mit ihren Entitäts-IDs, ihrem Verlauf und deinen Anpassungen zu Radiacode Analyse. Danach wird die alte Integration entfernt. Ihre Dateien kannst du anschließend im Marketplace löschen."
           }
         }
+      }
+    }
+  },
+  "selector": {
+    "kind": {
+      "options": {
+        "food": "Lebensmittel",
+        "material": "Baustoff oder Gestein",
+        "other": "Sonstiges"
+      }
+    },
+    "usage": {
+      "options": {
+        "bulk": "Massiv verbaut (Beton, Mauerwerk)",
+        "surface": "Als Oberfläche (Fliesen, Platten, Arbeitsplatten)"
       }
     }
   }

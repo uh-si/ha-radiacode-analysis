@@ -7,11 +7,13 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
-from .const import DOMAIN, SIGNAL_UPDATE
+from .const import DOMAIN, KINDS, SIGNAL_UPDATE, USAGES
 from .i18n import LocalizedError, lang_of, name_of, pick
 
 P = f"{DOMAIN}/"
 EID = {vol.Optional("entry_id"): str, vol.Optional("lang"): str}
+SAMPLE = {vol.Optional("kind"): vol.In(list(KINDS)), vol.Optional("usage"): vol.In(list(USAGES)),
+          vol.Optional("intake_g_week"): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0, max=100000)))}
 
 
 def _mgr(hass, msg):
@@ -134,10 +136,12 @@ def async_register(hass: HomeAssistant) -> None:
     async def m_start(hass, msg):
         cal = {"mass_g": msg.get("mass_g"), "k_pct": msg.get("k_pct", 52.4)} if msg.get("calibrate") else None
         return await _mgr(hass, msg).start_measurement(msg.get("name"), msg.get("duration"), msg.get("mass_g"),
-                                                       msg.get("geometry_id"), cal)
+                                                       msg.get("geometry_id"), cal, msg.get("kind"),
+                                                       msg.get("intake_g_week"), msg.get("usage"))
 
     async def m_activity(hass, msg):
-        return await _mgr(hass, msg).recompute_activity(msg["measurement_id"], msg["mass_g"], msg["geometry_id"])
+        return await _mgr(hass, msg).recompute_activity(msg["measurement_id"], msg["mass_g"], msg["geometry_id"],
+                                                        msg.get("kind"), msg.get("intake_g_week"), msg.get("usage"))
 
     async def geo_delete(hass, msg):
         await _mgr(hass, msg).delete_geometry(msg["geometry_id"])
@@ -212,11 +216,11 @@ def async_register(hass: HomeAssistant) -> None:
                               vol.Optional("duration"): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=10, max=7 * 86400))),
                               vol.Optional("mass_g"): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=1, max=100000))),
                               vol.Optional("geometry_id"): vol.Any(None, str), vol.Optional("calibrate"): bool,
-                              vol.Optional("k_pct"): vol.All(vol.Coerce(float), vol.Range(min=0.1, max=100))},
+                              vol.Optional("k_pct"): vol.All(vol.Coerce(float), vol.Range(min=0.1, max=100)), **SAMPLE},
         m_start)
     reg("measurement_activity", {vol.Required("measurement_id"): str,
                                  vol.Required("mass_g"): vol.All(vol.Coerce(float), vol.Range(min=1, max=100000)),
-                                 vol.Required("geometry_id"): str}, m_activity)
+                                 vol.Required("geometry_id"): str, **SAMPLE}, m_activity)
     reg("geometry_delete", {vol.Required("geometry_id"): str}, geo_delete, admin=True)
     reg("report_save", {vol.Required("measurement_id"): str}, report_save)
     reg("spectrum_get", {vol.Required("source"): vol.In(["device", "background", "import", "measurement"]),
@@ -252,5 +256,28 @@ def async_register(hass: HomeAssistant) -> None:
                            vol.Optional("part", default="spectrum"): vol.In(["spectrum", "background"]),
                            vol.Optional("mode", default="fixed"): vol.In(["fixed", "continue"])}, bg_set, admin=True)
     reg("background_restore", {}, bg_restore, admin=True)
+
+    async def t_list(hass, msg):
+        return _mgr(hass, msg).tracks_overview()
+
+    async def t_get(hass, msg):
+        return await _mgr(hass, msg).get_track(msg["track_id"])
+
+    async def t_grid(hass, msg):
+        return await _mgr(hass, msg).track_grid(msg.get("start"), msg.get("end"), msg.get("level", 0))
+
+    async def t_delete(hass, msg):
+        await _mgr(hass, msg).delete_track(msg["track_id"])
+        return {"ok": True}
+
+    async def hook_renew(hass, msg):
+        return await _mgr(hass, msg).renew_webhook()
+
+    reg("tracks", {}, t_list)
+    reg("track_get", {vol.Required("track_id"): str}, t_get)
+    reg("track_grid", {vol.Optional("start"): vol.Any(None, vol.Coerce(float)), vol.Optional("end"): vol.Any(None, vol.Coerce(float)),
+                       vol.Optional("level", default=0): vol.All(vol.Coerce(int), vol.Range(min=0, max=3))}, t_grid)
+    reg("track_delete", {vol.Required("track_id"): str}, t_delete, admin=True)
+    reg("webhook_renew", {}, hook_renew, admin=True)
     reg("spectrum_save", {vol.Optional("what", default="device"): vol.In(["device", "background"]),
                           vol.Optional("name"): str}, sp_save)

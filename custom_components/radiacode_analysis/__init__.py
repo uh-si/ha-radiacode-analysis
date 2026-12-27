@@ -13,7 +13,7 @@ from homeassistant.helpers import config_validation as cv, issue_registry as ir
 from homeassistant.helpers.service import async_register_admin_service
 from homeassistant.helpers.storage import Store
 
-from .const import CARD_FILE, CONF_ADDRESS, DOMAIN, STATIC_URL, VERSION
+from .const import CARD_FILE, CONF_ADDRESS, DOMAIN, KINDS, STATIC_URL, USAGES, VERSION
 from .device.coordinator import RadiaCodeCoordinator
 from .device.services import async_setup_services as setup_device_services
 from .i18n import LocalizedError, lang_of, set_default_language
@@ -123,7 +123,8 @@ def _register_services(hass: HomeAssistant) -> None:
         if call.data.get("calibration"):
             cal = {"mass_g": call.data.get("mass"), "k_pct": call.data.get("potassium", 52.4)}
         return await m.start_measurement(call.data.get("name"), call.data.get("duration"),
-                                         call.data.get("mass"), gid, cal)
+                                         call.data.get("mass"), gid, cal, call.data.get("kind"),
+                                         call.data.get("intake"), call.data.get("usage"))
 
     async def report_svc(call: ServiceCall) -> ServiceResponse:
         m = get_manager(hass, call.data.get("entry_id"))
@@ -147,7 +148,9 @@ def _register_services(hass: HomeAssistant) -> None:
                            vol.Optional("duration"): vol.All(vol.Coerce(float), vol.Range(min=10, max=7 * 86400)),
                            vol.Optional("mass"): vol.All(vol.Coerce(float), vol.Range(min=1, max=100000)),
                            vol.Optional("geometry"): cv.string, vol.Optional("calibration"): cv.boolean,
-                           vol.Optional("potassium"): vol.All(vol.Coerce(float), vol.Range(min=0.1, max=100))}),
+                           vol.Optional("potassium"): vol.All(vol.Coerce(float), vol.Range(min=0.1, max=100)),
+                           vol.Optional("kind"): vol.In(list(KINDS)), vol.Optional("usage"): vol.In(list(USAGES)),
+                           vol.Optional("intake"): vol.All(vol.Coerce(float), vol.Range(min=0, max=100000))}),
         supports_response=SupportsResponse.OPTIONAL)
     hass.services.async_register(
         DOMAIN, "create_report", report_svc,

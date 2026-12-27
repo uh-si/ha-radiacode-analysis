@@ -3,7 +3,7 @@ from __future__ import annotations
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 
-from .const import CONF_IMPORT_FOLDER, CONF_RAIN, VERSION
+from .const import CONF_BFS_STATION, CONF_IMPORT_FOLDER, CONF_RAIN, CONF_SNOW, VERSION
 from .device import diagnostics as device_diagnostics
 from .i18n import pick
 from .migrate import old_entries
@@ -35,8 +35,11 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: ConfigE
         device = await device_diagnostics.async_get_config_entry_diagnostics(hass, entry)
     return {
         "version": VERSION,
-        "options": {k: v for k, v in entry.options.items() if k not in (CONF_IMPORT_FOLDER, CONF_RAIN)},
+        "options": {k: v for k, v in entry.options.items()
+                    if k not in (CONF_IMPORT_FOLDER, CONF_RAIN, CONF_SNOW, CONF_BFS_STATION)},
         "rain_entity_set": bool(entry.options.get(CONF_RAIN)),
+        "snow_entity_set": bool(entry.options.get(CONF_SNOW)),
+        "bfs_station_set": bool(entry.options.get(CONF_BFS_STATION)),
         "language": hass.config.language,
         "model": mgr.model,
         "device_found": bool(mgr.serial),
@@ -58,6 +61,11 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: ConfigE
         "geometries": len(d.get("geometries") or []),
         "health_points": len(d.get("health") or []),
         "radon": mgr.radon,
+        "radon_hours": len((d.get("radon_stats") or {}).get("hours") or []),
+        "dose_hours": len((d.get("dose") or {}).get("hours") or []),
+        "dose_days": len((d.get("dose") or {}).get("days") or []),
+        "bfs": {"enabled": mgr.bfs_on, "station_found": bool((mgr.bfs or {}).get("station")),
+                "error": (mgr.bfs or {}).get("error")},
         "import_folder_set": bool(mgr.import_folder),
         "device": device,
     }

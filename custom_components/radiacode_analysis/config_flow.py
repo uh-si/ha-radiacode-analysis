@@ -12,9 +12,11 @@ from homeassistant.helpers.selector import (
     SelectOptionDict, SelectSelector, SelectSelectorConfig, SelectSelectorMode, TextSelector,
 )
 
+from .bfs import KENN
 from .const import (
-    CONF_ADDRESS, CONF_IMPORT_FOLDER, CONF_INTERVAL, CONF_LIVE_WINDOW, CONF_NAME, CONF_RAIN, CONF_RETENTION,
-    DEFAULT_INTERVAL, DEFAULT_LIVE_WINDOW, DEFAULT_RETENTION, DOMAIN, NAME, NAME_DE,
+    CONF_ADDRESS, CONF_BFS, CONF_BFS_STATION, CONF_IMPORT_FOLDER, CONF_INTERVAL, CONF_LIVE_WINDOW, CONF_NAME,
+    CONF_RAIN, CONF_RETENTION, CONF_SNOW, DEFAULT_INTERVAL, DEFAULT_LIVE_WINDOW, DEFAULT_RETENTION, DOMAIN, NAME,
+    NAME_DE,
 )
 from .device.const import (
     CONF_ACKNOWLEDGED_WRITES, CONF_POLL_INTERVAL, CONF_SPECTRUM_INTERVAL, DEFAULT_ACKNOWLEDGED_WRITES,
@@ -64,7 +66,11 @@ def _extra_schema(d: dict) -> dict:
     return {
         vol.Optional(CONF_RAIN, description={"suggested_value": d.get(CONF_RAIN)}): EntitySelector(
             EntitySelectorConfig(domain=["sensor", "binary_sensor", "weather"])),
+        vol.Optional(CONF_SNOW, description={"suggested_value": d.get(CONF_SNOW)}): EntitySelector(
+            EntitySelectorConfig(domain=["sensor", "binary_sensor", "weather"])),
         vol.Optional(CONF_IMPORT_FOLDER, description={"suggested_value": d.get(CONF_IMPORT_FOLDER)}): TextSelector(),
+        vol.Required(CONF_BFS, default=bool(d.get(CONF_BFS, False))): bool,
+        vol.Optional(CONF_BFS_STATION, description={"suggested_value": d.get(CONF_BFS_STATION)}): TextSelector(),
     }
 
 
@@ -158,14 +164,23 @@ class RadiacodeAnalysisOptions(OptionsFlow):
             data = {k: int(user_input[k]) for k in ANALYSIS_KEYS + DEVICE_KEYS}
             data[CONF_ACKNOWLEDGED_WRITES] = bool(user_input.get(CONF_ACKNOWLEDGED_WRITES))
             rain = user_input.get(CONF_RAIN) or None
+            snow = user_input.get(CONF_SNOW) or None
             folder = (user_input.get(CONF_IMPORT_FOLDER) or "").strip().rstrip("/") or None
+            station = re.sub(r"\s", "", str(user_input.get(CONF_BFS_STATION) or ""))
             if folder and (not folder.startswith("/") or not self.hass.config.is_allowed_path(folder)):
                 errors[CONF_IMPORT_FOLDER] = "folder_not_allowed"
+            if station and not KENN.match(station):
+                errors[CONF_BFS_STATION] = "invalid_station"
             if not errors:
                 if rain:
                     data[CONF_RAIN] = rain
+                if snow:
+                    data[CONF_SNOW] = snow
                 if folder:
                     data[CONF_IMPORT_FOLDER] = folder
+                data[CONF_BFS] = bool(user_input.get(CONF_BFS))
+                if station:
+                    data[CONF_BFS_STATION] = station
                 return self.async_create_entry(data=data)
         cur = {**default_options(), **dict(self.config_entry.options), **(user_input or {})}
         schema = _options_schema(cur).extend({**_device_schema(cur), **_extra_schema(cur)})

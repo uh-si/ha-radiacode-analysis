@@ -11,6 +11,7 @@ from .device.sensor import ALARM_KINDS, alarm_available, alarm_state
 from .device import binary_sensor as device_binary_sensor
 from .entity import RadiacodeAnalysisEntity
 from .i18n import T, lang_of, pick
+from .sensor import decay_attr
 
 
 async def async_setup_entry(hass: HomeAssistant, entry, async_add_entities: AddConfigEntryEntitiesCallback) -> None:
@@ -44,7 +45,10 @@ class ArtificialSensor(RadiacodeAnalysisEntity, BinarySensorEntity):
         lang = lang_of(self.hass.config.language)
         names = list(dict.fromkeys(pick(a["names"], lang) + self._meas_names()))
         src = pick(a["source"], lang) or (pick(T("src.measurement"), lang) if self._meas_names() else "")
-        return {"nuclides": names, "source": src, "since": a["since"] if a["on"] else None}
+        m = self.mgr.data.get("active_measurement")
+        decay = ((m or {}).get("result") or {}).get("decay") if self._meas_names() else (self.mgr.live or {}).get("decay")
+        return {"nuclides": names, "source": src, "since": a["since"] if a["on"] else None,
+                "decay": decay_attr(decay if self.is_on else None, lang)}
 
 
 class AlarmSensor(RadiacodeAnalysisEntity, BinarySensorEntity):

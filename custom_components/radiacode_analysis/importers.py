@@ -201,7 +201,8 @@ def parse_json(data: bytes) -> list[dict]:
                 continue
             t = _ts(m.get("date"))
             pts.append({"t": _iso(t), "lat": float(m["lat"]), "lon": float(m["lon"]),
-                        "dose": m.get("doseRate"), "cps": m.get("countRate")})
+                        "dose": m.get("doseRate"), "cps": m.get("countRate"),
+                        "acc": m.get("accuracy", m.get("horizontalAccuracy"))})
         out.append(_track(obj.get("name") or obj.get("id") or "", obj.get("serial") or "", pts))
     spectra: list[dict] = []
     _find_spectra(obj, spectra)
@@ -260,6 +261,7 @@ def parse_rctrk_text(data: bytes) -> list[dict]:
     cols = lines[1].split("\t") if len(lines) > 1 else []
     idx = {c.strip(): i for i, c in enumerate(cols)}
     pts = []
+    ia = idx.get("Accuracy")
     for ln in lines[2:]:
         p = ln.split("\t")
         try:
@@ -268,6 +270,10 @@ def parse_rctrk_text(data: bytes) -> list[dict]:
                         "dose": float(p[idx["DoseRate"]]), "cps": float(p[idx["CountRate"]])})
         except (KeyError, ValueError, IndexError):
             continue
+        try:
+            pts[-1]["acc"] = float(p[ia]) if ia is not None and p[ia].strip() else None
+        except (ValueError, IndexError):
+            pts[-1]["acc"] = None
     if not pts:
         raise ImportError_("imp.track_empty")
     return [_track(name, serial, pts)]

@@ -23,6 +23,7 @@
   "dependencies": [
     "bluetooth_adapters",
     "http",
+    "webhook",
     "websocket_api"
   ],
   "documentation": "https://github.com/uh-si/ha-radiacode-analysis#readme",
@@ -34,5 +35,5 @@
     "numpy>=1.26"
   ],
   "single_config_entry": false,
-  "version": "2.0.0"
+  "version": "2.1.0"
 }

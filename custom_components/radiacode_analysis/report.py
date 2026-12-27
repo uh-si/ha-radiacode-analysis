@@ -131,6 +131,12 @@ def _hms(s: float) -> str:
     return f"{h} h {m:02d} min" if h else f"{m} min {x:02d} s" if m else f"{x} s"
 
 
+def _hl(sec: float, lang: str) -> str:
+    if sec < 2 * 86400:
+        return f"{_n(sec / 3600, ',.1f', lang)} h"
+    return f"{_n(sec / 86400, ',.1f', lang)} d"
+
+
 def _tx(v, lang: str) -> str:
     return pick(v, lang) if isinstance(v, (dict, list)) else str(v or "")
 
@@ -245,6 +251,8 @@ def build_report(ctx: dict, lang: str) -> bytes:
     if act:
         info.append((pick(T("rep.mass"), lang), f"{_n(act['mass_g'], ',.1f', lang)} g"))
         info.append((pick(T("rep.geometry"), lang), _tx(act.get("geometry") or "–", lang)))
+        if act.get("kind") in KINDS:
+            info.append((pick(T("rep.kind"), lang), pick(T(f"rep.kind.{act['kind']}"), lang)))
     cal_in = ctx.get("calibrate")
     if cal_in:
         info.append((pick(T("rep.cal_material"), lang),
@@ -267,7 +275,33 @@ def build_report(ctx: dict, lang: str) -> bytes:
         lay.table([(pick(T("rep.col.nuclide"), lang), 0.27, "left"), (pick(T("rep.col.group"), lang), 0.15, "left"),
                    (pick(T("rep.col.level"), lang), 0.16, "left"), (pick(T("rep.col.sig"), lang), 0.14, "right"),
                    (pick(T("rep.col.lines"), lang), 0.28, "left")], rows)
-    if act:
+    decay = res.get("decay") or []
+    if decay:
+        lay.heading(pick(T("rep.decay"), lang))
+        rows = [[_tx(x.get("name") or x["key"], lang), _hl(x["half_life_s"], lang),
+                 _dt(x["until"], lang) if x.get("seconds") else pick(T("rep.decay_now"), lang)] for x in decay]
+        lay.table([(pick(T("rep.col.nuclide"), lang), 0.34, "left"), (pick(T("rep.col.half_life"), lang), 0.22, "right"),
+                   (pick(T("rep.col.until"), lang), 0.44, "right")], rows)
+        lay.para(pick(T("rep.decay_note"), lang), 8, GREY)
+    mat = (act or {}).get("material") if (act or {}).get("kind") == "material" else None
+    if mat:
+        lay.heading(pick(T("rep.material"), lang))
+        rows = [[_tx(it.get("name") or it["key"], lang),
+                 f"{_n(it['bq_kg'], ',.1f', lang)} ± {_n(it['sigma'], ',.1f', lang)}" if it["detected"]
+                 else pick(T("rep.below", v=_n(it["mda"], ",.1f", lang)), lang), _n(it["mda"], ",.1f", lang)]
+                for it in mat["items"]]
+        rows += [[_tx(it.get("name") or it["key"], lang), f"{_n(it['bq_kg'], ',.1f', lang)} ± {_n(it['sigma'], ',.1f', lang)}",
+                  _n(it["mda"], ",.1f", lang)] for it in act["items"] if it["key"] != "K-40" and it["detected"]]
+        lay.table([(pick(T("rep.col.nuclide"), lang), 0.46, "left"), (pick(T("rep.col.activity"), lang), 0.3, "right"),
+                   (pick(T("rep.col.mda"), lang), 0.24, "right")], rows)
+        idx = (pick(T("rep.index_max", v=_n(mat["index"], ",.2f", lang)), lang) if mat.get("upper_bound") else
+               pick(T("rep.index", v=_n(mat["index"], ",.2f", lang), s=_n(mat["index_sigma"], ",.2f", lang)), lang))
+        a, b = mat["limits"]
+        lay.para(idx, 10, RED if mat["level"] == "high" else DARK, True)
+        lay.para(pick(T("rep.usage"), lang) + ": " + pick(T(f"rep.usage.{mat['usage']}"), lang) + " – "
+                 + pick(T(f"rep.level.{mat['level']}", a=_n(a, ",.1f", lang), b=_n(b, ",.0f", lang)), lang), 9.5)
+        lay.para(pick(T("rep.material_note"), lang), 8, GREY)
+    elif act:
         lay.heading(pick(T("rep.activity"), lang))
         rows = []
         for it in act["items"]:
@@ -287,6 +321,17 @@ def build_report(ctx: dict, lang: str) -> bytes:
             lay.para(pick(T("rep.cs_none", v=_n(act["radiocesium_mda"], ",.1f", lang)), lang), 9.5, DARK, True)
         lay.para(pick(T("rep.act_note", m=_n(act["mass_g"], ",.0f", lang), g=_tx(act.get("geometry") or "–", lang),
                         milk=_n(act["limits"]["milk_infant"], ",.0f", lang)), lang), 8, GREY)
+        intake = act.get("intake")
+        if intake:
+            lay.heading(pick(T("rep.intake"), lang))
+            g, kg = _n(intake["g_week"], ",.0f", lang), _n(intake["kg_year"], ",.1f", lang)
+            if intake["detected"]:
+                lay.para(pick(T("rep.intake_text", g=g, kg=kg, v=_n(intake["usv"], ",.2f", lang),
+                                s=_n(intake["sigma"], ",.2f", lang)), lang), 9.5, DARK, True)
+            else:
+                up = sum(x.get("below") or 0 for x in intake["items"] if x["key"] in ("Cs-137", "Cs-134"))
+                lay.para(pick(T("rep.intake_none", g=g, kg=kg, v=_n(up, ",.2f", lang)), lang), 9.5, DARK, True)
+            lay.para(pick(T("rep.intake_note"), lang), 8, GREY)
     cal = ctx.get("calibration")
     if cal and cal.get("ok"):
         lay.heading(pick(T("rep.calibration"), lang))
@@ -315,4 +360,5 @@ def build_report(ctx: dict, lang: str) -> bytes:
 
 
 GROUPS = ("natürlich", "künstlich", "medizinisch")
+KINDS = ("food", "material", "other")
 LEVELS = ("sicher", "wahrscheinlich")

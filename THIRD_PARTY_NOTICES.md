@@ -34,6 +34,25 @@ Das Bluetooth-Protokoll dort wurde nach diesen Projekten nachgebaut / The Blueto
 - **cdump/radiacode** – https://github.com/cdump/radiacode – MIT – Copyright (c) 2021 Maxim Andreev – [LICENSES/MIT-Maxim-Andreev.txt](LICENSES/MIT-Maxim-Andreev.txt)
 - **mkgeiger/RadiaCode** – https://github.com/mkgeiger/RadiaCode – MIT – Copyright (c) 2025 Markus Geiger – [LICENSES/MIT-Markus-Geiger.txt](LICENSES/MIT-Markus-Geiger.txt)
 
+## Karte / Map
+
+Der Ordner `custom_components/radiacode_analysis/frontend/leaflet/` enthält **Leaflet 1.9.4** unverändert (`leaflet.js`, `leaflet.css`, Bilder der Ebenen-Auswahl).
+
+The folder `custom_components/radiacode_analysis/frontend/leaflet/` contains **Leaflet 1.9.4** unchanged (`leaflet.js`, `leaflet.css`, images of the layer control).
+
+- Quelle / Source: https://leafletjs.com – https://github.com/Leaflet/Leaflet
+- Lizenz / License: BSD 2-Clause – Copyright (c) 2010-2023 Volodymyr Agafonkin, Copyright (c) 2010-2011 CloudMade – [LICENSES/BSD-2-Leaflet.txt](LICENSES/BSD-2-Leaflet.txt)
+
+Die Kartenbilder werden im Browser von OpenStreetMap bzw. CARTO geladen und nicht mitgeliefert: Kartendaten © OpenStreetMap-Mitwirkende ([ODbL](https://www.openstreetmap.org/copyright)), dunkle Karte © [CARTO](https://carto.com/attributions). Die Werbebilder `images/map.png` und `images/en/map.png` zeigen Kartenausschnitte © OpenStreetMap-Mitwirkende mit Beispieldaten.
+
+The map images are loaded in the browser from OpenStreetMap or CARTO and are not included: map data © OpenStreetMap contributors ([ODbL](https://www.openstreetmap.org/copyright)), dark map © [CARTO](https://carto.com/attributions). The promotional images `images/map.png` and `images/en/map.png` show map sections © OpenStreetMap contributors with sample data.
+
+## BfS-Messwerte / BfS measurements
+
+Der optionale Vergleich ruft Messwerte des Bundesamts für Strahlenschutz (BfS) über dessen öffentliche Schnittstelle ab; sie werden nicht mitgeliefert. Daten: Bundesamt für Strahlenschutz, [Datenlizenz Deutschland – Namensnennung – Version 2.0](https://www.govdata.de/dl-de/by-2-0).
+
+The optional comparison fetches measurements of the German Federal Office for Radiation Protection (BfS) through its public interface; they are not included. Data: Bundesamt für Strahlenschutz, [Data licence Germany – attribution – version 2.0](https://www.govdata.de/dl-de/by-2-0).
+
 ## Alles andere / Everything else
 
 Der übrige Code, die Nuklid-Suchliste (`library.json`), die Bilder und Anleitungen stehen unter der [MIT-Lizenz](LICENSE) – © 2026 U. Hartung.

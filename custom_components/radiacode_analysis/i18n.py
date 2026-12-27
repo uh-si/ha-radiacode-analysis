@@ -409,4 +409,71 @@ CATALOG: dict[str, dict] = {
     "imp.folder_error": {"de": "Ordner nicht lesbar: {err}", "en": "Folder not readable: {err}"},
     "db.source": {"de": "SandiaDecay (Sandia National Laboratories), abgeleitet aus ENSDF",
                   "en": "SandiaDecay (Sandia National Laboratories), derived from ENSDF"},
+    "err.track_not_found": {"de": "Strecke nicht gefunden", "en": "Track not found"},
+    "hook.track": {"de": ("Importiert: {name} – {km:.1f} km, höchstens {d:.2f} µSv/h, {n} Hotspot",
+                          "Importiert: {name} – {km:.1f} km, höchstens {d:.2f} µSv/h, {n} Hotspots"),
+                   "en": ("Imported: {name} – {km:.1f} km, maximum {d:.2f} µSv/h, {n} hotspot",
+                          "Imported: {name} – {km:.1f} km, maximum {d:.2f} µSv/h, {n} hotspots")},
+    "hook.track_dup": {"de": "Schon vorhanden: {name}", "en": "Already there: {name}"},
+    "mat.Ra-226": {"de": "Radium-226 (über Pb-214/Bi-214)", "en": "Radium-226 (via Pb-214/Bi-214)"},
+    "mat.Th-232": {"de": "Thorium-232 (über Ac-228/Tl-208)", "en": "Thorium-232 (via Ac-228/Tl-208)"},
+    "mat.K-40": {"de": "Kalium-40", "en": "Potassium-40"},
+    "rep.kind": {"de": "Probenart", "en": "Sample type"},
+    "rep.kind.food": {"de": "Lebensmittel", "en": "Food"},
+    "rep.kind.material": {"de": "Baustoff oder Gestein", "en": "Building material or rock"},
+    "rep.kind.other": {"de": "Sonstiges", "en": "Other"},
+    "rep.decay": {"de": "Abklingprognose", "en": "Decay forecast"},
+    "rep.col.half_life": {"de": "Halbwertszeit", "en": "Half-life"},
+    "rep.col.until": {"de": "Voraussichtlich nicht mehr nachweisbar ab", "en": "Probably undetectable from"},
+    "rep.decay_note": {"de": "Schätzung aus Halbwertszeit und Signifikanz (Nachweisgrenze 5 sigma) für eine gleich lange "
+                             "Messung derselben Probe am selben Platz.",
+                       "en": "Estimate from the half-life and the significance (detection limit 5 sigma) for a measurement "
+                             "of the same sample at the same place and of the same length."},
+    "rep.decay_now": {"de": "an der Nachweisgrenze", "en": "at the detection limit"},
+    "rep.intake": {"de": "Verzehrdosis", "en": "Ingestion dose"},
+    "rep.intake_text": {"de": "Bei {g} g pro Woche ({kg} kg im Jahr) ergibt sich eine zusätzliche Dosis von {v} ± {s} µSv "
+                              "pro Jahr.",
+                        "en": "At {g} g per week ({kg} kg per year), this gives an additional dose of {v} ± {s} µSv per "
+                              "year."},
+    "rep.intake_none": {"de": "Bei {g} g pro Woche ({kg} kg im Jahr): kein Radiocäsium nachgewiesen, die zusätzliche Dosis "
+                              "liegt unter {v} µSv pro Jahr.",
+                        "en": "At {g} g per week ({kg} kg per year): no radiocesium detected; the additional dose is "
+                              "below {v} µSv per year."},
+    "rep.intake_note": {"de": "Dosiskoeffizienten für Erwachsene: Cs-137 0,013 µSv/Bq, Cs-134 0,019 µSv/Bq, I-131 "
+                              "0,022 µSv/Bq, Co-60 0,0034 µSv/Bq. Für Kinder gelten andere Werte, bei I-131 deutlich "
+                              "höhere. Kalium-40 ist nicht enthalten, weil der Körper seinen Kaliumgehalt selbst "
+                              "regelt. Zum Vergleich: Die natürliche Strahlenexposition in Deutschland beträgt im Mittel "
+                              "etwa 2100 µSv (2,1 mSv) pro Jahr.",
+                        "en": "Dose coefficients for adults: Cs-137 0.013 µSv/Bq, Cs-134 0.019 µSv/Bq, I-131 "
+                              "0.022 µSv/Bq, Co-60 0.0034 µSv/Bq. Other values apply to children, much higher ones for "
+                              "I-131. Potassium-40 is not included because the body regulates its potassium content "
+                              "itself. For comparison: natural radiation exposure in Germany averages about 2100 µSv "
+                              "(2.1 mSv) per year."},
+    "rep.material": {"de": "Baustoff-Bewertung", "en": "Building material assessment"},
+    "rep.index": {"de": "Aktivitätskonzentrationsindex I = {v} ± {s}", "en": "Activity concentration index I = {v} ± {s}"},
+    "rep.index_max": {"de": "Aktivitätskonzentrationsindex I: höchstens {v}", "en": "Activity concentration index I: at most {v}"},
+    "rep.usage.bulk": {"de": "massiv verbaut (z. B. Beton, Mauerwerk)", "en": "used in bulk (e.g. concrete, masonry)"},
+    "rep.usage.surface": {"de": "als Oberfläche (z. B. Fliesen, Platten, Arbeitsplatten)",
+                          "en": "as a surface (e.g. tiles, slabs, worktops)"},
+    "rep.usage": {"de": "Verwendung", "en": "Use"},
+    "rep.level.low": {"de": "bis {a}: unter 0,3 mSv pro Jahr zusätzlich (Befreiungskriterium)",
+                      "en": "up to {a}: below 0.3 mSv per year in addition (exemption criterion)"},
+    "rep.level.medium": {"de": "zwischen {a} und {b}: 0,3 bis 1 mSv pro Jahr zusätzlich möglich",
+                         "en": "between {a} and {b}: 0.3 to 1 mSv per year in addition possible"},
+    "rep.level.high": {"de": "über {b}: mehr als 1 mSv pro Jahr möglich (Referenzwert) – eine genauere Prüfung ist sinnvoll",
+                       "en": "above {b}: more than 1 mSv per year possible (reference level) – a closer check makes sense"},
+    "rep.material_note": {"de": "Index nach Anhang VIII der Richtlinie 2013/59/Euratom: I = C(Ra-226)/300 + C(Th-232)/200 "
+                                "+ C(K-40)/3000, Aktivitäten in Bq/kg. Schwellen nach „Strahlenschutz 112“ der "
+                                "EU-Kommission: massiv verbaut 0,5 und 1, als Oberfläche 2 und 6. Nicht nachgewiesene "
+                                "Nuklide gehen mit ihrer Nachweisgrenze ein. Radium-226 wird über die Folgeprodukte "
+                                "bestimmt: die Probe luftdicht verschließen und etwa 3 Wochen warten, sonst fällt der Wert "
+                                "zu niedrig aus. Unsicherheit 1 sigma, einschließlich 20 % für die Übertragung des "
+                                "Ansprechvermögens. Eine Abschätzung, keine amtliche Messung.",
+                          "en": "Index according to Annex VIII of Directive 2013/59/Euratom: I = C(Ra-226)/300 + "
+                                "C(Th-232)/200 + C(K-40)/3000, activities in Bq/kg. Thresholds according to the "
+                                "European Commission’s “Radiation Protection 112”: in bulk 0.5 and 1, as a surface 2 and 6. "
+                                "Nuclides that were not detected count with their detection limit. Radium-226 is "
+                                "determined via its progeny: seal the sample airtight and wait about 3 weeks, otherwise "
+                                "the value comes out too low. Uncertainty 1 sigma, including 20 % for transferring the "
+                                "detection efficiency. An estimate, not an official measurement."},
 }

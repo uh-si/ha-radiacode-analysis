@@ -28,8 +28,8 @@ def clean_data(hass):
 
 
 def old_setup(hass, address=ADDR, disabled=False, with_device=True):
-    old = MockConfigEntry(domain="radiacode", title="RC-110-004013", unique_id=address,
-                          data={"address": address, "name": "RC-110-004013"},
+    old = MockConfigEntry(domain="radiacode", title="RC-110-000815", unique_id=address,
+                          data={"address": address, "name": "RC-110-000815"},
                           options={"poll_interval": 7, "spectrum_interval": 120, "acknowledged_writes": True},
                           disabled_by=ConfigEntryDisabler.USER if disabled else None)
     old.add_to_hass(hass)
@@ -38,7 +38,7 @@ def old_setup(hass, address=ADDR, disabled=False, with_device=True):
     if with_device:
         dev = dreg.async_get_or_create(config_entry_id=old.entry_id, identifiers={("radiacode", address)},
                                        connections={(dr.CONNECTION_BLUETOOTH, address)}, name="Radiacode 110",
-                                       manufacturer="303Bryan", model="RC-110", serial_number="RC-110-004013")
+                                       manufacturer="303Bryan", model="RC-110", serial_number="RC-110-000815")
     reg = er.async_get(hass)
     made = {}
     for domain, key, obj in (("sensor", "dose_rate", "radiacode_110_dose_rate"),
@@ -78,14 +78,14 @@ async def test_v1_entry_migrates_and_takes_over_entities(hass):
     assert await hass.config_entries.async_setup(v1.entry_id)
     await hass.async_block_till_done()
     assert v1.version == 2 and v1.unique_id == ADDR
-    assert v1.data == {"address": ADDR, "name": "Radiacode 110", "serial": "RC-110-004013"}
+    assert v1.data == {"address": ADDR, "name": "Radiacode 110", "serial": "RC-110-000815"}
     assert v1.options["live_window_min"] == 20 and v1.options["retention_days"] == 30
     assert v1.options["poll_interval"] == 7 and v1.options["spectrum_interval"] == 120
     assert v1.options["acknowledged_writes"] is True
     mgr = v1.runtime_data
-    assert mgr.coordinator is None and mgr.serial == "RC-110-004013"
+    assert mgr.coordinator is None and mgr.serial == "RC-110-000815"
     issue = ir.async_get(hass).async_get_issue(DOMAIN, f"old_integration_{v1.entry_id}")
-    assert issue and issue.is_fixable and issue.translation_placeholders == {"name": "RC-110-004013"}
+    assert issue and issue.is_fixable and issue.translation_placeholders == {"name": "RC-110-000815"}
     assert reg.async_get("sensor.radiacode_analyse_analyse").device_id != svc.id
     assert dreg.async_get(svc.id) is None
     assert hass.states.get("sensor.radiacode_analyse_analyse") is not None
@@ -103,7 +103,7 @@ async def test_v1_entry_migrates_and_takes_over_entities(hass):
     mgr = v1.runtime_data
     assert mgr.coordinator is not None
     ours = dreg.async_get_device_by_identifier((DOMAIN, ADDR), v1.entry_id)
-    assert ours and ours.serial_number == "RC-110-004013" and ours.manufacturer == "Radiacode"
+    assert ours and ours.serial_number == "RC-110-000815" and ours.manufacturer == "Radiacode"
     assert ours.id == old_dev.id and ours.area_id == old_dev.area_id and ours.identifiers == {(DOMAIN, ADDR)}
     assert reg.async_get("sensor.radiacode_analyse_analyse").device_id == ours.id
     for key in ("dose_rate", "spectrum", "radiation_alarm", "sound_on", "spectrum_reset"):
@@ -176,7 +176,7 @@ async def test_config_flow_manual_and_bluetooth(hass):
                                                                        "analysis_interval_min": 10, "retention_days": 90})
     assert r["type"] == FlowResultType.ABORT and r["reason"] == "already_configured"
 
-    info = BluetoothServiceInfoBleak(name="RC-110-004013", address="aa:bb:cc:dd:ee:02", rssi=-60, manufacturer_data={},
+    info = BluetoothServiceInfoBleak(name="RC-110-000815", address="aa:bb:cc:dd:ee:02", rssi=-60, manufacturer_data={},
                                      service_data={}, service_uuids=[], source="local", device=None, advertisement=None,
                                      connectable=True, time=0, tx_power=None)
     with patch("custom_components.radiacode_analysis.config_flow.async_discovered_service_info", return_value=[info]):
@@ -189,7 +189,7 @@ async def test_config_flow_manual_and_bluetooth(hass):
         hass.config_entries.flow.async_abort(r["flow_id"])
     r = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "bluetooth"}, data=info)
     assert r["type"] == FlowResultType.FORM and r["step_id"] == "bluetooth_confirm"
-    assert r["description_placeholders"] == {"name": "RC-110-004013"}
+    assert r["description_placeholders"] == {"name": "RC-110-000815"}
     r = await hass.config_entries.flow.async_configure(r["flow_id"], {"live_window_min": 30, "analysis_interval_min": 10,
                                                                        "retention_days": 90})
     assert r["type"] == FlowResultType.CREATE_ENTRY and r["data"] == {"address": "AA:BB:CC:DD:EE:02", "name": "Radiacode 110"}

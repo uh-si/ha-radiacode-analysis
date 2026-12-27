@@ -3,7 +3,7 @@ from __future__ import annotations
 DOMAIN = "radiacode_analysis"
 NAME = "Radiacode Analysis"
 NAME_DE = "Radiacode Analyse"
-VERSION = "2.0.0"
+VERSION = "2.1.0"
 
 CONF_ADDRESS = "address"
 CONF_NAME = "name"
@@ -14,6 +14,9 @@ CONF_INTERVAL = "analysis_interval_min"
 CONF_RETENTION = "retention_days"
 CONF_RAIN = "rain_entity"
 CONF_IMPORT_FOLDER = "import_folder"
+CONF_SNOW = "snow_entity"
+CONF_BFS = "bfs_compare"
+CONF_BFS_STATION = "bfs_station"
 
 DEFAULT_LIVE_WINDOW = 30
 DEFAULT_INTERVAL = 10
@@ -32,3 +35,5 @@ ALARM_KEYS = ("radiation_alarm", "count_rate_alarm", "accumulated_dose_alarm")
 OLD_DOMAIN = "radiacode"
 IMPORT_SUFFIXES = (".xml", ".csv", ".rcspg", ".rctrk", ".gpx", ".json", ".zip")
 REPORT_DIR = "radiacode_analysis/reports"
+KINDS = ("food", "material", "other")
+USAGES = ("bulk", "surface")

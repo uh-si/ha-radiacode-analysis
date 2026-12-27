@@ -6,6 +6,7 @@ import json
 import logging
 import os
 import re
+import secrets
 import time
 import uuid
 from collections import deque
@@ -13,23 +14,29 @@ from datetime import datetime, timedelta
 
 import numpy as np
 
+from aiohttp import web
+
+from homeassistant.components import webhook
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import Event, HomeAssistant, State, callback
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_track_state_change_event, async_track_time_interval
+from homeassistant.helpers.network import NoURLAvailableError, get_url
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import UpdateFailed
+from homeassistant.util import dt as dt_util
 
-from . import export, processing, quant, report
+from . import bfs, export, processing, quant, report, stats, tracks
 from .analysis import Analyzer, Spectrum, _nm
 from .device.const import find_device
 from .const import (
-    CONF_ADDRESS, CONF_IMPORT_FOLDER, CONF_INTERVAL, CONF_LIVE_WINDOW, CONF_NAME, CONF_RAIN, CONF_RETENTION,
-    DATA_DIR, DEFAULT_INTERVAL, DEFAULT_LIVE_WINDOW, DEFAULT_RETENTION, DOMAIN, IMPORT_SUFFIXES, MAX_IMPORT_BYTES,
-    REPORT_DIR, SIGNAL_UPDATE, STORE_VERSION, VERSION,
+    CONF_ADDRESS, CONF_BFS, CONF_BFS_STATION, CONF_IMPORT_FOLDER, CONF_INTERVAL, CONF_LIVE_WINDOW, CONF_NAME,
+    CONF_RAIN, CONF_RETENTION, CONF_SNOW, DATA_DIR, DEFAULT_INTERVAL, DEFAULT_LIVE_WINDOW, DEFAULT_RETENTION, DOMAIN,
+    IMPORT_SUFFIXES, KINDS, MAX_IMPORT_BYTES, REPORT_DIR, SIGNAL_UPDATE, STORE_VERSION, USAGES, VERSION,
 )
-from .i18n import LocalizedError, T, cat, name_of, pick, same
+from .i18n import LocalizedError, T, cat, lang_of, name_of, pick, same
 from .importers import ImportError_
 from .nucdb import NuclideDB
 
@@ -47,8 +54,17 @@ HEALTH_EVERY = 3600
 HEALTH_DAYS = 90
 HEALTH_REF_POINTS = 24
 SCAN_EVERY = 60
+SAVE_DELAY = 600
+DOSE_NOTIFY = 60
+BFS_EVERY = 1800
+BFS_AUTO_DAYS = 7
 RAIN_STATES = ("rainy", "pouring", "lightning-rainy", "snowy-rainy", "hail")
+SNOW_STATES = ("snowy", "snowy-rainy")
+TRACK_KEYS = ("start", "end", "day", "duration_s", "km", "dose_mean", "dose_max", "max_at", "dose_usv", "classes",
+              "flight", "speed_kmh", "bbox", "points", "removed", "lag_s", "lag_found", "background")
+TRACKS_VERSION = 1
 _ID = re.compile(r"[0-9a-f]{12}")
+NAME_TXT = "Radiacode Analysis"
 
 
 def _ts(value) -> float:
@@ -115,19 +131,37 @@ class Manager:
         self._last_health = 0.0
         self._rn_lines: tuple[dict, dict] = ({}, {})
         self._keep_s = max(self.live_window + 3600, HEALTH_WINDOW + 900, RADON_WINDOW + 900)
+        self.snow_entity: str | None = opts.get(CONF_SNOW) or None
+        self.bfs_on: bool = bool(opts.get(CONF_BFS))
+        self.bfs_station: str = str(opts.get(CONF_BFS_STATION) or "").strip()
+        self.bfs: dict | None = None
+        self.dose: stats.DoseTracker | None = None
+        self.rn_stats: stats.RadonTracker | None = None
+        self._rn_acc: dict | None = None
+        self._rn_ref: float | None = None
+        self._dose_mt = None
+        self._dose_notified = 0.0
+        self._save_pending = False
+        self._mat_lines: dict = {}
+        self._webhook_id: str | None = None
+        self._grid_cache: dict = {}
 
     async def async_setup(self) -> None:
         self.db = await self.hass.async_add_executor_job(NuclideDB)
         stored = await self.store.async_load() or {}
         self.data = {"calibrations": {}, "background": None, "background_prev": None, "measurements": [],
                      "imports": [], "active_measurement": None, "prev": None, "geometries": [], "health": [],
-                     "auto_imports": {}, **stored}
+                     "auto_imports": {}, "dose": {}, "radon_stats": {}, "tracks": [], **stored}
+        tz = dt_util.get_default_time_zone()
+        self.dose = stats.DoseTracker(self.data["dose"], tz)
+        self.rn_stats = stats.RadonTracker(self.data["radon_stats"], tz)
         if self.data["health"]:
             self._last_health = float(self.data["health"][-1]["t"])
         self._detect_device()
         self.analyzer = Analyzer(self.db, self.model)
         self._an_model = self.model
         self._rn_lines = quant.radon_lines(self.db)
+        self._mat_lines = quant.material_lines(self.db)
         prev = self.data.get("prev")
         if prev and prev.get("counts"):
             self._prev = (np.asarray(prev["counts"], float), float(prev["duration"]))
@@ -145,6 +179,11 @@ class Manager:
             st_rain = self.hass.states.get(self.rain_entity)
             if st_rain is not None and self._is_rain(st_rain, None):
                 self.last_rain = time.time()
+        if self.snow_entity:
+            self._unsubs.append(async_track_state_change_event(self.hass, [self.snow_entity], self._on_snow))
+        if self.bfs_on:
+            self._unsubs.append(async_track_time_interval(self.hass, self._bfs_update, timedelta(seconds=BFS_EVERY)))
+            self.entry.async_create_background_task(self.hass, self._bfs_update(), f"{DOMAIN}_bfs")
         if self.import_folder:
             self._unsubs.append(async_track_time_interval(self.hass, self._scan_folder, timedelta(seconds=SCAN_EVERY)))
             self.entry.async_create_background_task(self.hass, self._scan_folder(), f"{DOMAIN}_scan")
@@ -152,6 +191,9 @@ class Manager:
             self._start_polling()
         if self.spectrum is not None:
             self._schedule_initial_longterm()
+        self._register_webhook()
+        if self.data.get("tracks_version") != TRACKS_VERSION:
+            self.entry.async_create_background_task(self.hass, self._migrate_tracks(), f"{DOMAIN}_tracks")
 
     async def set_connected(self, on: bool) -> None:
         c = self.coordinator
@@ -175,6 +217,9 @@ class Manager:
         for u in self._unsubs:
             u()
         self._unsubs.clear()
+        if self._webhook_id:
+            webhook.async_unregister(self.hass, self._webhook_id)
+            self._webhook_id = None
         if self._poll_task:
             self._poll_task.cancel()
         await self._save(now=True)
@@ -199,6 +244,7 @@ class Manager:
         c = self.coordinator
         if c is None or c.data is None:
             return
+        self._track_dose(c)
         if c.serial_number and c.serial_number != self.data.get("serial"):
             old = self.serial
             self._detect_device()
@@ -215,15 +261,40 @@ class Manager:
         self.hass.async_create_task(self._ingest(list(sp.counts), sp.duration_s, sp.a0, sp.a1, sp.a2, acquired,
                                                  len(sp.counts)))
 
-    async def _save(self, now: bool = False) -> None:
+    @callback
+    def _track_dose(self, c) -> None:
+        sensors = c.data.sensors
+        mt = sensors.measurement_time
+        if mt is None or mt == self._dose_mt or sensors.dose_rate is None:
+            return
+        self._dose_mt = mt
+        now = time.time()
+        counted = not self.data.get("active_measurement") and not self.data.get("disconnected")
+        if self.dose.add(now, float(sensors.dose_rate), counted, self._snow_now()):
+            self.store_later()
+        if now - self._dose_notified >= DOSE_NOTIFY:
+            self._dose_notified = now
+            self._notify()
+
+    def _snapshot(self) -> dict:
+        self._save_pending = False
         if self._prev is not None:
             self.data["prev"] = {"counts": [int(x) for x in self._prev[0]], "duration": self._prev[1], "t": self._prev_t}
             if self.spectrum:
                 self.data["prev"]["cal"] = [self.spectrum["a0"], self.spectrum["a1"], self.spectrum["a2"]]
+        return self.data
+
+    @callback
+    def store_later(self) -> None:
+        if not self._save_pending:
+            self._save_pending = True
+            self.store.async_delay_save(self._snapshot, SAVE_DELAY)
+
+    async def _save(self, now: bool = False) -> None:
         if now:
-            await self.store.async_save(self.data)
+            await self.store.async_save(self._snapshot())
         else:
-            self.store.async_delay_save(lambda: self.data, 600)
+            self.store_later()
 
     def _path(self, *parts: str) -> str:
         p = os.path.join(self.dir, *parts)
@@ -394,6 +465,7 @@ class Manager:
                             bg["duration"] = float(bg["duration"]) + dd
                 await self.hass.async_add_executor_job(self._append_row, t_end, dd, dc, in_bg,
                                                        meas["id"] if meas else ("gap" if gap else None))
+                await self._radon_hour(t_end, dd, dc, in_bg)
             if meas:
                 await self._update_measurement()
             elif row is not None:
@@ -485,9 +557,20 @@ class Manager:
         res = await self.hass.async_add_executor_job(
             lambda: self.analyzer.analyze_difference(sample, bg, gain=g or 1.0, low=l or 1.0))
         d = res.as_dict()
-        d.update({"updated": _iso(time.time()), "window_s": dt})
+        d.update({"updated": _iso(time.time()), "window_s": dt, "decay": self._decay(d, time.time())})
         self.live = d
         self._update_artificial(d, T("src.live"))
+
+    def _half_life(self, key: str) -> float | None:
+        entry = self.db.library.get(key)
+        return self.db.half_life(entry["parent"]) if entry and entry.get("parent") else None
+
+    def _decay(self, res: dict, t_ref: float) -> list[dict]:
+        out = []
+        for x in quant.decay_forecast(res.get("nuclides") or [], self._half_life, t_ref):
+            entry = self.db.library.get(x["key"])
+            out.append({**x, "until": _iso(x["until"]), "name": name_of(entry) if entry else same(x["key"])})
+        return out
 
     def _update_artificial(self, res: dict, source: dict) -> None:
         arts = [n for n in res.get("nuclides", []) if n.get("group") != "natürlich"]
@@ -508,9 +591,12 @@ class Manager:
 
     async def start_measurement(self, name: str | None = None, duration_s: float | None = None,
                                 mass_g: float | None = None, geometry_id: str | None = None,
-                                calibrate: dict | None = None) -> dict:
+                                calibrate: dict | None = None, kind: str | None = None,
+                                intake_g_week: float | None = None, usage: str | None = None) -> dict:
         if self.data.get("active_measurement"):
             raise LocalizedError("err.meas_running")
+        kind = kind if kind in KINDS else "food"
+        usage = usage if usage in USAGES else "bulk"
         geo = None
         if geometry_id:
             geo = self._geometry(geometry_id)
@@ -534,7 +620,9 @@ class Manager:
                 "status": "läuft", "elapsed": 0.0, "result": None, "bg_info": self._bg_info(bg),
                 "mass_g": float(mass_g) if mass_g and not calibrate else None,
                 "geometry_id": geo["id"] if geo and not calibrate else None,
-                "calibrate": {"mass_g": float(calibrate["mass_g"]), "k_pct": float(calibrate["k_pct"])} if calibrate else None}
+                "calibrate": {"mass_g": float(calibrate["mass_g"]), "k_pct": float(calibrate["k_pct"])} if calibrate else None,
+                "kind": None if calibrate else kind, "usage": usage if kind == "material" and not calibrate else None,
+                "intake_g_week": float(intake_g_week) if intake_g_week and kind == "food" and not calibrate else None}
         self.data["active_measurement"] = meas
         await self._save(now=True)
         self._start_polling()
@@ -573,6 +661,7 @@ class Manager:
             lambda: self.analyzer.analyze_difference(smp, bg, gain=g or 1.0, low=l or 1.0))
         meas["elapsed"] = sd
         meas["result"] = res.as_dict()
+        meas["result"]["decay"] = self._decay(meas["result"], time.time())
         meas["sample_counts"] = [int(round(x)) for x in sample]
         meas["activity"] = self._activity_for(meas, sample, sd, meas["bg_counts"], meas["bg_duration"])
         if meas.get("target_s") and sd >= meas["target_s"]:
@@ -671,24 +760,34 @@ class Manager:
                  "summary": res["summary"], "kinds": res["kinds"]}
         if auto:
             entry["auto"] = True
+        trk = await self._add_tracks(res, iid, filename)
+        if trk:
+            entry["tracks"] = [t["id"] for t in trk]
         self.data["imports"].insert(0, entry)
         await self._save(now=True)
         self.hass.bus.async_fire(f"{DOMAIN}_import_finished",
                                  {"id": iid, "name": filename, "summary": pick(res["summary"]),
-                                  "category": res["category"], "auto": auto, "device": self.device_name})
+                                  "category": res["category"], "auto": auto, "device": self.device_name,
+                                  "tracks": len(trk)})
         self._notify()
-        return entry
+        return {**entry, "track_info": trk}
 
     async def get_import(self, iid: str) -> dict | None:
         if not _ID.fullmatch(iid or ""):
             return None
-        return await self.hass.async_add_executor_job(self._read_json_gz, ("imports", f"{iid}.json.gz"))
+        obj = await self.hass.async_add_executor_job(self._read_json_gz, ("imports", f"{iid}.json.gz"))
+        entry = next((m for m in self.data["imports"] if m["id"] == iid), None)
+        if obj is not None and entry and entry.get("tracks"):
+            obj["tracks"] = [t for t in entry["tracks"] if any(x["id"] == t for x in self.data.get("tracks", []))]
+        return obj
 
     async def delete_import(self, iid: str) -> None:
         if not _ID.fullmatch(iid or ""):
             raise LocalizedError("err.import_not_found")
         self.data["imports"] = [m for m in self.data["imports"] if m["id"] != iid]
         await self.hass.async_add_executor_job(self._delete, ("imports", f"{iid}.json.gz"))
+        for t in [t for t in self.data.get("tracks", []) if t.get("import_id") == iid]:
+            await self._remove_track(t["id"])
         await self._save(now=True)
         self._notify()
 
@@ -820,6 +919,8 @@ class Manager:
                 "db": {"nuclides": len(self.db.nuclides), "lines": self.db.line_count, "source": self.db.source},
                 "geometries": self.data.get("geometries", []), "radon": self.radon, "radon_high": self.radon_high,
                 "rain_entity": self.rain_entity, "health": self.health_summary(),
+                "snow_entity": self.snow_entity, "radon_stats": self.radon_summary(), "dose": self.dose_summary(),
+                "bfs": self.bfs_summary(),
                 "import_folder": {"path": self.import_folder or None, **self.scan}}
 
     def _device_id(self) -> str | None:
@@ -1028,6 +1129,17 @@ class Manager:
             entry = self.db.library.get(it["key"])
             it["name"] = name_of(entry) if entry else same(it["key"])
         act["geometry"] = geo["name"]
+        kind = meas.get("kind") or "food"
+        act["kind"] = kind
+        if kind == "food" and meas.get("intake_g_week"):
+            act["intake"] = quant.intake_dose(act["items"], float(meas["intake_g_week"]))
+        if kind == "material":
+            mat = quant.material(diff, var, e, self.analyzer.fwhm, self.analyzer.eff, sd, mass, geo, self._mat_lines,
+                                 meas.get("usage") or "bulk")
+            if mat:
+                for it in mat["items"]:
+                    it["name"] = T("mat." + it["key"])
+            act["material"] = mat
         return act
 
     @staticmethod
@@ -1035,10 +1147,15 @@ class Manager:
         if not act:
             return None
         cs = next((x for x in act["items"] if x["key"] == "Cs-137"), None)
+        mat = act.get("material") or {}
+        intake = act.get("intake") or {}
         return {"mass_g": act["mass_g"], "radiocesium": act["radiocesium"],
                 "radiocesium_sigma": act["radiocesium_sigma"], "radiocesium_detected": act["radiocesium_detected"],
                 "radiocesium_mda": act["radiocesium_mda"], "cs137": cs["bq_kg"] if cs else None,
-                "limit": act["limits"]["general"]}
+                "limit": act["limits"]["general"], "kind": act.get("kind", "food"),
+                "index": mat.get("index"), "index_level": mat.get("level"), "index_upper": mat.get("upper_bound"),
+                "usage": mat.get("usage"), "intake_usv": intake.get("usv") if intake else None,
+                "intake_detected": intake.get("detected") if intake else None}
 
     def _calibrate_from(self, meas: dict, sample: np.ndarray) -> dict:
         cal = meas["calibrate"]
@@ -1053,7 +1170,8 @@ class Manager:
         self.data.setdefault("geometries", []).insert(0, geo)
         return {**res, "geometry_id": gid, "name": meas["name"]}
 
-    async def recompute_activity(self, mid: str, mass_g: float, geometry_id: str) -> dict:
+    async def recompute_activity(self, mid: str, mass_g: float, geometry_id: str, kind: str | None = None,
+                                 intake_g_week: float | None = None, usage: str | None = None) -> dict:
         if not _ID.fullmatch(mid or ""):
             raise LocalizedError("err.meas_not_found")
         obj = await self.hass.async_add_executor_job(self._read_json_gz, ("measurements", f"{mid}.json.gz"))
@@ -1066,6 +1184,15 @@ class Manager:
         if not self.spectrum:
             raise LocalizedError("err.no_scale")
         obj["mass_g"], obj["geometry_id"] = float(mass_g), geometry_id
+        if kind in KINDS:
+            obj["kind"] = kind
+        kind = obj.get("kind") or "food"
+        if usage in USAGES:
+            obj["usage"] = usage
+        if intake_g_week is not None:
+            obj["intake_g_week"] = float(intake_g_week) if intake_g_week > 0 else None
+        if kind != "food":
+            obj["intake_g_week"] = None
         obj["activity"] = self._activity_for(obj, np.asarray(obj["sample_counts"], float), float(obj["elapsed"]),
                                              obj["bg_counts"], float(obj["bg_duration"]))
         await self.hass.async_add_executor_job(self._write_json_gz, ("measurements", f"{mid}.json.gz"), obj)
@@ -1142,9 +1269,15 @@ class Manager:
             return
         n = len(bg.counts)
         e = self._e_true(n)
-        r = await self.hass.async_add_executor_job(quant.radon_index, np.asarray(c[:n], float), dt, bg.counts,
-                                                   bg.duration, e, self.analyzer.fwhm, self.analyzer.eff,
-                                                   self._rn_lines)
+
+        def fit() -> tuple:
+            fb = quant.progeny_fit(bg.counts, e, self.analyzer.fwhm, self.analyzer.eff, self._rn_lines)
+            fo = quant.progeny_fit(np.asarray(c[:n], float), e, self.analyzer.fwhm, self.analyzer.eff, self._rn_lines)
+            return fo, fb
+        fo, fb = await self.hass.async_add_executor_job(fit)
+        if fb and fb["rn"] > 5.0 * fb["rn_sigma"] and bg.duration > 0:
+            self._rn_ref = fb["rn"] / bg.duration
+        r = quant.radon_ratio(fo, dt, fb, bg.duration)
         if not r:
             return
         idx, sig = max(r["index"], 0.0) * 100, max(r["sigma"] * 100, 1e-6)
@@ -1157,6 +1290,124 @@ class Manager:
             h.update(on=True, since=_iso(time.time()), after_rain=rain)
         elif h["on"] and (idx < 125 or z < 1.5):
             h.update(on=False, since=None, after_rain=False)
+
+    async def _radon_hour(self, t_end: float, dt: float, counts: np.ndarray, clean: bool) -> None:
+        h = stats.hour_start(t_end - dt / 2, self.rn_stats.tz)
+        acc = self._rn_acc
+        if acc is not None and acc["h"] != h:
+            self._rn_acc = None
+            if acc["h"] < h and acc["dt"] >= stats.RADON_MIN_DT and self.spectrum:
+                await self._finish_radon_hour(acc)
+            acc = None
+        if acc is None:
+            acc = self._rn_acc = {"h": h, "c": np.zeros(len(counts)), "dt": 0.0}
+        if clean and len(acc["c"]) == len(counts):
+            acc["c"] += counts
+            acc["dt"] += dt
+
+    async def _finish_radon_hour(self, acc: dict) -> None:
+        e = self._e_true(len(acc["c"]))
+        fo = await self.hass.async_add_executor_job(quant.progeny_fit, acc["c"], e, self.analyzer.fwhm,
+                                                    self.analyzer.eff, self._rn_lines)
+        if not fo:
+            return
+        rain = self.last_rain is not None and self.last_rain >= acc["h"] - stats.RAIN_BEFORE
+        self.rn_stats.add(acc["h"], fo["rn"] / acc["dt"], fo["rn_sigma"] / acc["dt"], acc["dt"], rain, self._snow_now())
+
+    def radon_summary(self) -> dict:
+        now = time.time()
+        return {"averages": self.rn_stats.averages(now, self._rn_ref), "profile": self.rn_stats.profile(now, self._rn_ref),
+                "rain_effect": self.rn_stats.rain_effect(now), "snow": self._snow_now() if self.snow_entity else None,
+                "hours": len(self.rn_stats.d["hours"])}
+
+    def dose_summary(self) -> dict:
+        out = self.dose.summary(time.time())
+        out["snow"] = self._snow_now() if self.snow_entity else None
+        out["available"] = self.coordinator is not None
+        return out
+
+    @staticmethod
+    def _is_snow(st: State | None) -> bool:
+        if st is None:
+            return False
+        dom = st.entity_id.split(".")[0]
+        if dom == "binary_sensor":
+            return st.state == "on"
+        if dom == "weather":
+            return st.state in SNOW_STATES
+        try:
+            return float(st.state) > 0
+        except (TypeError, ValueError):
+            return False
+
+    def _snow_now(self) -> bool:
+        return bool(self.snow_entity) and self._is_snow(self.hass.states.get(self.snow_entity))
+
+    @callback
+    def _on_snow(self, event: Event) -> None:
+        self._notify()
+
+    async def _bfs_update(self, _now=None) -> None:
+        session = async_get_clientsession(self.hass)
+        lat, lon = self.hass.config.latitude, self.hass.config.longitude
+        try:
+            if self.bfs_station:
+                st = await bfs.fetch_station(session, self.bfs_station)
+                if st is None:
+                    raise bfs.BfsError("station not found")
+            else:
+                cache = self.data.get("bfs_auto") or {}
+                st = None
+                fresh = (cache.get("kenn") and abs(cache.get("lat", 999) - lat) < 1e-3 and abs(cache.get("lon", 999) - lon) < 1e-3
+                         and time.time() - float(cache.get("t") or 0) < BFS_AUTO_DAYS * 86400)
+                if fresh:
+                    st = await bfs.fetch_station(session, cache["kenn"])
+                if st is None or st.get("status") != 1:
+                    st = bfs.nearest(await bfs.fetch_all(session), lat, lon)
+                    if st is None:
+                        raise bfs.BfsError("no station")
+                    self.data["bfs_auto"] = {"kenn": st["kenn"], "lat": lat, "lon": lon, "t": time.time()}
+            series = await bfs.fetch_series(session, st["kenn"])
+        except bfs.BfsError as err:
+            _LOGGER.debug("BfS data could not be fetched: %s", err)
+            self.bfs = {**(self.bfs or {}), "error": str(err), "error_at": _iso(time.time())}
+            self._notify()
+            return
+        if st.get("lat") is not None and st.get("lon") is not None:
+            st["distance_km"] = round(bfs.distance_km(lat, lon, st["lat"], st["lon"]), 1)
+        self.bfs = {"station": st, "series": series, "error": None, "updated": _iso(time.time())}
+        await self._save()
+        self._notify()
+
+    def bfs_summary(self) -> dict | None:
+        if not self.bfs_on:
+            return None
+        b = self.bfs or {}
+        st = b.get("station")
+        out = {"error": b.get("error"), "updated": b.get("updated"), "attribution": bfs.ATTRIBUTION,
+               "source_url": bfs.SOURCE_URL, "manual": bool(self.bfs_station)}
+        if not st:
+            return out
+        now = time.time()
+        series = b.get("series") or []
+        base = bfs.median([v for _t, v in series])
+        stale = st.get("end") is None or now - st["end"] > bfs.STALE_S
+        own_last = self.dose.last_hour(now)
+        own_base = self.dose.baseline(now)
+        cmp = bfs.compare(own_last["rate"] if own_last else None, own_base,
+                          None if stale else st.get("value"), base)
+        day = [v for t, v in series if now - t <= 86400]
+        own_day = self.dose.mean_rate(now, 86400)
+        st_day = sum(day) / len(day) if day else None
+        out.update({"name": st.get("name"), "kenn": st.get("kenn"), "distance_km": st.get("distance_km"),
+                    "height": st.get("height"), "value": st.get("value"), "cosmic": st.get("cosmic"),
+                    "terrestrial": st.get("terrestrial"), "end": _iso(st["end"]) if st.get("end") else None,
+                    "validated": st.get("validated"), "median_7d": round(base, 4) if base is not None else None,
+                    "stale": stale, "own_rate": round(own_last["rate"], 4) if own_last else None,
+                    "own_baseline": round(own_base, 4) if own_base is not None else None,
+                    "ratio": round(own_day / st_day, 2) if own_day is not None and st_day else None,
+                    "series": [[round(t), v] for t, v in series[-168:]], **cmp})
+        return out
 
     async def _update_health(self, t_end: float) -> None:
         sp = self.spectrum
@@ -1385,6 +1636,207 @@ class Manager:
         if changed:
             await self._save(now=True)
             self._notify()
+
+    async def _add_tracks(self, res: dict, iid: str, filename: str) -> list[dict]:
+        items = [it for it in res.get("items") or [] if it.get("kind") == "track" and it.get("points")]
+        if not items:
+            return []
+        tz = self.rn_stats.tz
+        built = await self.hass.async_add_executor_job(lambda: [(it, tracks.build(it["points"], tz)) for it in items])
+        idx = self.data.setdefault("tracks", [])
+        out = []
+        for it, b in built:
+            if not b:
+                continue
+            summ = b["summary"]
+            key = f"{it.get('serial') or ''}|{round(summ['start'])}"
+            old = next((x for x in idx if x.get("key") == key), None)
+            if old and old.get("points", 0) >= summ["points"]:
+                out.append({**old, "duplicate": True})
+                continue
+            tid = old["id"] if old else uuid.uuid4().hex[:12]
+            name = (it.get("name") or "").strip() or filename
+            entry = {"id": tid, "key": key, "name": name, "serial": it.get("serial") or "", "import_id": iid,
+                     "file": filename, "created": _iso(time.time()), **{k: summ[k] for k in TRACK_KEYS if k in summ},
+                     "hotspots": len(summ.get("hotspots") or []),
+                     "hotspot_max": max((h["mean"] for h in summ.get("hotspots") or []), default=None)}
+            rec = {"id": tid, "name": name, "serial": entry["serial"], "import_id": iid, "summary": summ,
+                   "points": b["points"]}
+            await self.hass.async_add_executor_job(self._write_json_gz, ("tracks", f"{tid}.json.gz"), rec)
+            if old:
+                idx[idx.index(old)] = entry
+            else:
+                idx.append(entry)
+            out.append(entry)
+        idx.sort(key=lambda x: -(x.get("start") or 0))
+        self._grid_cache.clear()
+        return out
+
+    async def _migrate_tracks(self) -> None:
+        for imp in list(self.data.get("imports") or []):
+            if "track" not in (imp.get("kinds") or []) or imp.get("tracks"):
+                continue
+            obj = await self.hass.async_add_executor_job(self._read_json_gz, ("imports", f"{imp['id']}.json.gz"))
+            if not obj:
+                continue
+            try:
+                trk = await self._add_tracks(obj, imp["id"], imp.get("name") or "")
+            except (ValueError, TypeError, KeyError) as err:
+                _LOGGER.debug("Track from import %s could not be prepared: %s", imp["id"], err)
+                continue
+            imp["tracks"] = [t["id"] for t in trk]
+        self.data["tracks_version"] = TRACKS_VERSION
+        await self._save(now=True)
+        self._notify()
+
+    async def _remove_track(self, tid: str) -> None:
+        self.data["tracks"] = [t for t in self.data.get("tracks", []) if t["id"] != tid]
+        await self.hass.async_add_executor_job(self._delete, ("tracks", f"{tid}.json.gz"))
+        self._grid_cache.clear()
+
+    async def delete_track(self, tid: str) -> None:
+        if not _ID.fullmatch(tid or "") or not any(t["id"] == tid for t in self.data.get("tracks", [])):
+            raise LocalizedError("err.track_not_found")
+        await self._remove_track(tid)
+        await self._save(now=True)
+        self._notify()
+
+    def tracks_overview(self) -> dict:
+        idx = [{k: v for k, v in t.items() if k != "key"} for t in self.data.get("tracks", [])]
+        days: dict[str, dict] = {}
+        for t in idx:
+            d = days.setdefault(t.get("day") or "", {"day": t.get("day"), "tracks": 0, "km": 0.0, "duration_s": 0,
+                                                       "dose_usv": 0.0, "dose_max": 0.0, "hotspots": 0,
+                                                       "classes": [0] * (len(tracks.CLASSES) + 1)})
+            d["tracks"] += 1
+            d["km"] = round(d["km"] + (t.get("km") or 0), 3)
+            d["duration_s"] += t.get("duration_s") or 0
+            d["dose_usv"] = round(d["dose_usv"] + (t.get("dose_usv") or 0), 4)
+            d["dose_max"] = max(d["dose_max"], t.get("dose_max") or 0)
+            d["hotspots"] += t.get("hotspots") or 0
+            for i, v in enumerate(t.get("classes") or []):
+                if i < len(d["classes"]):
+                    d["classes"][i] += v
+        return {"tracks": idx, "days": sorted(days.values(), key=lambda d: d["day"] or "", reverse=True),
+                "classes": list(tracks.CLASSES), "webhook": self.webhook_info()}
+
+    async def get_track(self, tid: str) -> dict:
+        if not _ID.fullmatch(tid or ""):
+            raise LocalizedError("err.track_not_found")
+        rec = await self.hass.async_add_executor_job(self._read_json_gz, ("tracks", f"{tid}.json.gz"))
+        if not rec:
+            raise LocalizedError("err.track_not_found")
+        summ = rec.get("summary") or {}
+
+        def shifted() -> list:
+            a = tracks.arrays(rec["points"])
+            la, lo = tracks.shift_positions(a["t"], a["lat"], a["lon"], float(summ.get("lag_s") or 0))
+            return [[p[0], round(float(x), 6), round(float(y), 6), p[3], p[4]]
+                    for p, x, y in zip(rec["points"], la, lo, strict=True)]
+        pts = await self.hass.async_add_executor_job(shifted)
+        return {"id": tid, "name": rec.get("name"), "serial": rec.get("serial"), "summary": summ, "points": pts}
+
+    async def track_grid(self, start: float | None, end: float | None, level: int) -> dict:
+        sel = [t for t in self.data.get("tracks", []) if (start is None or (t.get("end") or 0) >= start)
+               and (end is None or (t.get("start") or 0) <= end)]
+        key = (start, end, level, tuple(sorted(t["id"] for t in sel)))
+        if key in self._grid_cache:
+            return self._grid_cache[key]
+
+        def run() -> dict:
+            items = []
+            for t in sel:
+                rec = self._read_json_gz(("tracks", f"{t['id']}.json.gz"))
+                if rec:
+                    items.append((rec["points"], float((rec.get("summary") or {}).get("lag_s") or 0)))
+            return tracks.grid(items, level)
+        res = await self.hass.async_add_executor_job(run)
+        res["tracks"] = len(sel)
+        if len(self._grid_cache) > 8:
+            self._grid_cache.clear()
+        self._grid_cache[key] = res
+        return res
+
+    def _register_webhook(self) -> None:
+        wid = self.data.get("webhook_id")
+        if not wid:
+            wid = self.data["webhook_id"] = secrets.token_hex(16)
+            self.store_later()
+        try:
+            webhook.async_register(self.hass, DOMAIN, f"{NAME_TXT} {self.device_name}", wid, self._on_webhook,
+                                   local_only=False, allowed_methods=("POST", "PUT"))
+        except ValueError as err:
+            _LOGGER.warning("Upload address could not be registered: %s", err)
+            return
+        self._webhook_id = wid
+
+    async def renew_webhook(self) -> dict:
+        if self._webhook_id:
+            webhook.async_unregister(self.hass, self._webhook_id)
+            self._webhook_id = None
+        self.data["webhook_id"] = None
+        self._register_webhook()
+        await self._save(now=True)
+        self._notify()
+        return self.webhook_info()
+
+    def webhook_info(self) -> dict:
+        wid = self._webhook_id
+        out = {"id": wid, "path": f"/api/webhook/{wid}" if wid else None, "external": None, "internal": None}
+        if not wid:
+            return out
+        for key, kw in (("external", {"allow_internal": False, "prefer_cloud": True}),
+                        ("internal", {"allow_external": False, "allow_cloud": False})):
+            try:
+                out[key] = get_url(self.hass, **kw).rstrip("/") + out["path"]
+            except NoURLAvailableError:
+                pass
+        return out
+
+    async def _on_webhook(self, hass: HomeAssistant, webhook_id: str, request: web.Request) -> web.Response:
+        lang = lang_of(request.query.get("lang") or hass.config.language)
+        files: list[tuple[str, bytes]] = []
+        try:
+            if request.content_type.startswith("multipart/"):
+                reader = await request.multipart()
+                while (part := await reader.next()) is not None:
+                    if not getattr(part, "filename", None):
+                        continue
+                    data = bytearray()
+                    while chunk := await part.read_chunk(256 * 1024):
+                        data.extend(chunk)
+                        if len(data) > MAX_IMPORT_BYTES:
+                            return web.Response(text=pick(T("imp.too_big"), lang), status=413)
+                    files.append((part.filename, bytes(data)))
+            else:
+                data = bytearray()
+                while chunk := await request.content.read(256 * 1024):
+                    data.extend(chunk)
+                    if len(data) > MAX_IMPORT_BYTES:
+                        return web.Response(text=pick(T("imp.too_big"), lang), status=413)
+                name = request.query.get("name") or request.headers.get("X-Filename") or "upload"
+                if data:
+                    files.append((name, bytes(data)))
+        except (ValueError, AssertionError, RuntimeError):
+            return web.Response(text=pick(T("imp.no_file"), lang), status=400)
+        if not files:
+            return web.Response(text=pick(T("imp.no_file"), lang), status=400)
+        lines, ok = [], False
+        for name, data in files:
+            try:
+                entry = await self.import_file(os.path.basename(name), data)
+            except (ImportError_, LocalizedError) as exc:
+                lines.append(f"{name}: {pick(getattr(exc, 'txt', None) or T('imp.unreadable'), lang)}")
+                continue
+            ok = True
+            trk = entry.get("track_info") or []
+            if trk:
+                for t in trk:
+                    lines.append(pick(T("hook.track_dup" if t.get("duplicate") else "hook.track", name=t["name"],
+                                        km=t.get("km") or 0, d=t.get("dose_max") or 0, n=t.get("hotspots") or 0), lang))
+            else:
+                lines.append(f"{name}: {pick(entry['summary'], lang)}")
+        return web.Response(text="\n".join(lines), status=200 if ok else 422, content_type="text/plain")
 
     @callback
     def _notify(self) -> None:

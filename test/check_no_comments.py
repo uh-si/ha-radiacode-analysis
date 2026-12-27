@@ -95,7 +95,7 @@ def js_problems(path):
 bad = 0
 for base in ("custom_components", "test", "tools"):
     for dirpath, _, files in os.walk(os.path.join(ROOT, base)):
-        if "__pycache__" in dirpath:
+        if "__pycache__" in dirpath or os.path.join("frontend", "leaflet") in dirpath:
             continue
         for f in sorted(files):
             p = os.path.join(dirpath, f)

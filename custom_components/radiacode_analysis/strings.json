@@ -54,7 +54,10 @@
           "spectrum_interval": "Read the spectrum every",
           "acknowledged_writes": "Confirm Bluetooth writes (experimental)",
           "rain_entity": "Rain sensor (optional)",
-          "import_folder": "Folder for automatic import (optional)"
+          "import_folder": "Folder for automatic import (optional)",
+          "snow_entity": "Snow sensor (optional)",
+          "bfs_compare": "Compare with the nearest BfS measuring station",
+          "bfs_station": "BfS station ID (optional)"
         },
         "data_description": {
           "live_window_min": "[%key:component::radiacode_analysis::config::step::user::data_description::live_window_min%]",
@@ -63,12 +66,16 @@
           "spectrum_interval": "The spectrum is the largest Bluetooth transfer. 0 turns regular reading off; the analysis then only receives new spectra during sample measurements.",
           "acknowledged_writes": "May help some connections but can slow down or stall others. Turn this on only to test the connection.",
           "rain_entity": "A rain sensor, precipitation gauge or weather entity. If the radon indicator is elevated shortly after rain, this is noted.",
-          "import_folder": "New files in this folder are read in automatically, e.g. /media/radiacode. Home Assistant already allows access to the media folder; other folders must be listed under allowlist_external_dirs."
+          "import_folder": "New files in this folder are read in automatically, e.g. /media/radiacode. Home Assistant already allows access to the media folder; other folders must be listed under allowlist_external_dirs.",
+          "snow_entity": "A snow depth sensor, a binary sensor or a weather entity. Snow cover shields the radiation from the ground; times with snow are marked in the dose statistics.",
+          "bfs_compare": "Fetches the ambient dose rate of a measuring station of the German Federal Office for Radiation Protection (BfS) every 30 minutes. Needs internet access and only works in Germany. Your location is not sent: the nearest station is determined in Home Assistant.",
+          "bfs_station": "The 9-digit ID from odlinfo.bfs.de, e.g. 031020004. Empty: the station nearest to the home location set in Home Assistant."
         }
       }
     },
     "error": {
-      "folder_not_allowed": "Home Assistant is not allowed to access this folder. Use a folder under /media or add it to allowlist_external_dirs."
+      "folder_not_allowed": "Home Assistant is not allowed to access this folder. Use a folder under /media or add it to allowlist_external_dirs.",
+      "invalid_station": "The station ID consists of 9 digits."
     }
   },
   "entity": {
@@ -233,6 +240,51 @@
       },
       "spectrum": {
         "name": "Spectrum"
+      },
+      "dose_today": {
+        "name": "Dose today"
+      },
+      "dose_month": {
+        "name": "Dose this month"
+      },
+      "dose_year": {
+        "name": "Dose this year"
+      },
+      "dose_today_excess": {
+        "name": "Dose above background today"
+      },
+      "dose_month_excess": {
+        "name": "Dose above background this month"
+      },
+      "dose_year_excess": {
+        "name": "Dose above background this year"
+      },
+      "dose_annual": {
+        "name": "Annual dose projection"
+      },
+      "radon_24h": {
+        "name": "Radon progeny 24-hour average"
+      },
+      "radon_7d": {
+        "name": "Radon progeny 7-day average"
+      },
+      "radon_30d": {
+        "name": "Radon progeny 30-day average"
+      },
+      "radon_1y": {
+        "name": "Radon progeny annual average"
+      },
+      "bfs_dose_rate": {
+        "name": "BfS station dose rate"
+      },
+      "bfs_comparison": {
+        "name": "Comparison with BfS station",
+        "state": {
+          "normal": "Normal",
+          "local": "Elevated only here",
+          "regional": "Elevated in the region",
+          "station": "Elevated only at the station"
+        }
       }
     },
     "binary_sensor": {
@@ -346,6 +398,18 @@
           "name": "Potassium content",
           "description": "Potassium share of the calibration material in percent (pure potassium chloride: 52.4)"
         },
+        "kind": {
+          "name": "Sample type",
+          "description": "Food (with ingestion dose), building material or rock (with activity index) or other"
+        },
+        "intake": {
+          "name": "Consumption per week",
+          "description": "For food: grams eaten per week; gives the additional dose per year"
+        },
+        "usage": {
+          "name": "Use",
+          "description": "For building materials: used in bulk (concrete, masonry) or as a surface (tiles, slabs)"
+        },
         "entry_id": {
           "name": "Device",
           "description": "Only needed with several devices"
@@ -425,6 +489,21 @@
             "description": "The integration “{name}” is still set up. Radiacode Analysis now connects to the device via Bluetooth by itself, and two integrations cannot be connected at the same time.\n\nTaking over moves the existing entities with their entity IDs, their history and your customizations to Radiacode Analysis. The old integration is removed afterwards. You can then delete its files in the Marketplace."
           }
         }
+      }
+    }
+  },
+  "selector": {
+    "kind": {
+      "options": {
+        "food": "Food",
+        "material": "Building material or rock",
+        "other": "Other"
+      }
+    },
+    "usage": {
+      "options": {
+        "bulk": "In bulk (concrete, masonry)",
+        "surface": "As a surface (tiles, slabs, worktops)"
       }
     }
   }

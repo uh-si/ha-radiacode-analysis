@@ -7,6 +7,7 @@ from homeassistant.components.diagnostics import REDACTED, async_redact_data
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 
+from ..const import CONF_BFS_STATION, CONF_IMPORT_FOLDER, CONF_RAIN, CONF_SNOW
 from .const import CONF_ADDRESS, CONF_NAME, DOMAIN
 from .coordinator import RadiaCodeCoordinator
 from .radiacode_ble.firmware_profiles import PROFILES
@@ -25,6 +26,7 @@ TO_REDACT = {
     "active_connection_source_name",
 }
 
+PRIVATE_OPTIONS = {CONF_BFS_STATION, CONF_IMPORT_FOLDER, CONF_RAIN, CONF_SNOW}
 _CONFIGURATION_SOURCES = {"device", "storage", "firmware_profile"}
 _PUBLIC_PROFILE_NAMES = {profile.name for profile in PROFILES}
 
@@ -65,7 +67,7 @@ async def async_get_config_entry_diagnostics(
     return {
         "entry": {
             "data": async_redact_data(dict(entry.data), TO_REDACT),
-            "options": dict(entry.options),
+            "options": async_redact_data(dict(entry.options), PRIVATE_OPTIONS),
         },
         "device": {
             "serial_number": "**REDACTED**" if coordinator.serial_number else None,

@@ -1,5 +1,45 @@
 # Changelog / Änderungsprotokoll
 
+## 2.1.0 – 27.12.2026
+
+### Neu
+
+- **Strecken auf der Karte:** neuer Tab „Karte“ mit allen importierten Strecken, Zeitraum 7 Tage bis alles, Raster von 15 m bis 1 km, Farben nach µSv/h oder relativ zur Umgebung, Tagesübersicht mit Zeit nach Intensität und statistisch geprüften Hotspots. Einzelne Strecken mit Diagramm entlang des Wegs.
+- **Aufbereitung der Strecken:** Entfernen von GPS-Ausreißern und hängenden Werten, Ausgleich der Verzögerung des Geräts, Streckenlänge ohne GPS-Zittern, Erkennen doppelt importierter Strecken.
+- **Import per Teilen-Menü:** geheime Upload-Adresse für den Kurzbefehl auf dem iPhone und die App „HTTP Shortcuts“ auf Android, mit Rückmeldung nach dem Import; Anleitung direkt in der Karte. Die Adresse lässt sich jederzeit neu erzeugen.
+- **Dosis am Standort:** Dosis heute, diesen Monat und dieses Jahr – gesamt und über dem üblichen Wert – und Hochrechnung aufs Jahr, jeweils als Sensor.
+- **Radon-Mittelwerte:** 24 Stunden, 7 Tage, 30 Tage und 1 Jahr als Sensoren, Tagesgang der letzten 30 Tage und Regeneffekt.
+- **Schneesensor (optional):** Zeiten mit Schneedecke werden in der Dosis-Statistik vermerkt, mit dem mittleren Effekt auf die Dosisleistung.
+- **Probenart:** Lebensmittel mit **Verzehrdosis** (Dosiskoeffizienten für Erwachsene), Baustoff oder Gestein mit **Aktivitätsindex I** nach Richtlinie 2013/59/Euratom aus Ra-226, Th-232 und K-40 und Einordnung für massive Verwendung oder Oberflächen. Auch im Messprotokoll und im Dienst `start_measurement` (`kind`, `intake`, `usage`).
+- **Abklingprognose** für kurzlebige künstliche und medizinische Nuklide in der laufenden Auswertung, bei Probenmessungen, im Messprotokoll und im Attribut `decay`.
+- **Vergleich mit der BfS-Messstelle (optional):** Ortsdosisleistung der nächsten oder einer gewählten Messstelle des Bundesamts für Strahlenschutz mit 7-Tage-Verlauf und Einordnung; zwei Sensoren. Der eigene Standort wird nicht übertragen.
+
+### Verbessert
+
+- Die Liste der früheren Messungen zeigt den Index I bzw. die Verzehrdosis.
+- Die Diagnose-Datei enthält den Import-Ordner und die BfS-Kennung nicht mehr.
+- Anleitungen, README und Bilder für alle neuen Funktionen überarbeitet.
+
+### English
+
+#### New
+
+- **Tracks on a map:** new “Map” tab with all imported tracks, periods from 7 days to all, grid from 15 m to 1 km, colors by µSv/h or relative to the surroundings, daily overview with time by intensity and statistically tested hotspots. Single tracks with a chart along the way.
+- **Track processing:** removal of GPS outliers and stuck values, compensation of the device delay, distance without GPS jitter, detection of tracks imported twice.
+- **Import from the share menu:** secret upload address for a shortcut on the iPhone and the “HTTP Shortcuts” app on Android, with feedback after the import; instructions right in the card. The address can be renewed at any time.
+- **Dose at your location:** dose today, this month and this year – total and above the usual value – and a projection for the year, each as a sensor.
+- **Radon averages:** 24 hours, 7 days, 30 days and 1 year as sensors, daily cycle of the last 30 days and rain effect.
+- **Snow sensor (optional):** times with snow cover are noted in the dose statistics, with the average effect on the dose rate.
+- **Sample type:** food with the **ingestion dose** (dose coefficients for adults), building material or rock with the **activity concentration index I** according to Directive 2013/59/Euratom from Ra-226, Th-232 and K-40, assessed for bulk use or surfaces. Also in the measurement report and the `start_measurement` action (`kind`, `intake`, `usage`).
+- **Decay forecast** for short-lived artificial and medical nuclides in the live analysis, sample measurements, the measurement report and the `decay` attribute.
+- **Comparison with the BfS station (optional):** ambient dose rate of the nearest or a chosen station of the German Federal Office for Radiation Protection with a 7-day history and an assessment; two sensors. Your own location is not sent.
+
+#### Improved
+
+- The list of earlier measurements shows the index I or the ingestion dose.
+- The diagnostics file no longer contains the import folder or the BfS station ID.
+- Manuals, README and images revised for all new features.
+
 ## 2.0.0 – 26.12.2026
 
 Erste öffentliche Version.

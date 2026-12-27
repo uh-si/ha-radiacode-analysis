@@ -1,9 +1,19 @@
 (() => {
   "use strict";
-  const VERSION = "2.0.0";
+  const VERSION = "2.1.0";
   const TAG = "radiacode-analyse-card";
   if (customElements.get(TAG)) return;
   const D = "radiacode_analysis";
+  const STATIC = "/radiacode_analysis_static";
+  let LEAFLET = null;
+  const loadLeaflet = () => LEAFLET || (LEAFLET = new Promise((res, rej) => {
+    if (window.L && window.L.map && window.L.circleMarker) { res(window.L); return; }
+    const sc = document.createElement("script");
+    sc.src = `${STATIC}/leaflet/leaflet.js?v=${VERSION}`;
+    sc.onload = () => (window.L ? res(window.L) : rej(new Error("Leaflet")));
+    sc.onerror = () => { LEAFLET = null; rej(new Error("leaflet.js")); };
+    document.head.appendChild(sc);
+  }));
   const I18N = {
     de: {
       "tab.live": "Aktuell", "tab.analyse": "Analyse", "tab.labor": "Spektrum-Labor", "tab.messung": "Probe messen",
@@ -143,6 +153,127 @@
       "h.note": "Aus dem K-40-Peak der letzten 6 Stunden, stündlich neu bestimmt. Die Abweichung vergleicht die Lage dieses Peaks mit der Energiekorrektur aus dem Gesamtspektrum; positive Werte heißen, das Gerät zeigt die Energien derzeit etwas zu niedrig an. Bezugswert der Auflösung ist der Median der ersten 24 Werte dieses Geräts; „Auflösung verschlechtert“ erscheint ab 20 % darüber. Bis dahin gilt der typische Wert für das Modell, mit einer Grenze von 45 % darüber. Die Temperatur kommt vom Gerät.",
       "h.chart_dev": "Abweichung von der Energiekorrektur (%), letzte 7 Tage", "h.chart_temp": "Temperatur des Geräts (°C), letzte 7 Tage",
       "h.none": "Noch keine Werte – der erste folgt nach etwa 6 Stunden verbundener Messzeit.",
+      "tab.karte": "Karte",
+      "ds.title": "Dosis am Standort",
+      "ds.today": "Heute",
+      "ds.month": "Dieser Monat",
+      "ds.year": "Dieses Jahr",
+      "ds.total": "gesamt",
+      "ds.excess": "über Hintergrund",
+      "ds.estimate": "Hochrechnung aufs Jahr",
+      "ds.basis": "aus {h} Messstunden der letzten 30 Tage",
+      "ds.baseline": "Üblicher Wert hier: {v} µSv/h (Median der Stundenmittel, 30 Tage)",
+      "ds.baseline_none": "Der übliche Wert für „über Hintergrund“ steht nach 24 Messstunden fest.",
+      "ds.coverage": "heute {p} % der Zeit erfasst",
+      "ds.snow": "Schneedecke: Die Strahlung aus dem Boden wird teilweise abgeschirmt.",
+      "ds.snow_effect": "Bei Schnee im Mittel {v} % gegenüber Zeiten ohne Schnee (30 Tage).",
+      "ds.none": "Noch keine Werte – sie entstehen aus der Dosisleistung, solange das Gerät verbunden ist.",
+      "ds.note": "Summe der Dosisleistung über die verbundene Zeit, ohne Probenmessungen. „Über Hintergrund“ zählt je Tag nur, was über dem üblichen Wert dieses Standorts liegt. Erfasst wird nur die äußere Strahlung am Gerät; Radon in der Atemluft und die Nahrung kommen hinzu. Die gesamte natürliche Strahlenexposition beträgt in Deutschland im Mittel etwa 2,1 mSv pro Jahr.",
+      "rn.avg": "Mittelwerte",
+      "rn.a24h": "24 Std",
+      "rn.a7d": "7 Tage",
+      "rn.a30d": "30 Tage",
+      "rn.a1y": "1 Jahr",
+      "rn.avg_note": "Bezogen auf den aktuellen Hintergrund; aus Stundenwerten, für das Jahresmittel aus Tageswerten.",
+      "rn.profile": "Tagesgang (letzte 30 Tage)",
+      "rn.profile_note": "Am höchsten gegen {a} Uhr, am niedrigsten gegen {b} Uhr. Nachts sammeln sich Radon und seine Folgeprodukte bei ruhiger Luft (Inversion) in Bodennähe, tagsüber mischt die Luft sie wieder auf.",
+      "rn.profile_none": "Der Tagesgang erscheint, sobald zu jeder Stunde mindestens 3 Werte vorliegen.",
+      "rn.rain_effect": "Nach Regen im Mittel {v} % gegenüber trockenen Stunden (30 Tage).",
+      "bfs.title": "Vergleich mit der BfS-Messstelle",
+      "bfs.station": "{name}, {d} km entfernt",
+      "bfs.value": "Messstelle",
+      "bfs.own": "Hier (letzte Stunde)",
+      "bfs.change": "{v} % gegenüber dem üblichen Wert",
+      "bfs.state.normal": "Normal – keine auffällige Erhöhung.",
+      "bfs.state.local": "Nur hier erhöht – die Ursache liegt vermutlich in der Nähe des Geräts.",
+      "bfs.state.regional": "Hier und an der Messstelle erhöht – vermutlich ein regionaler Effekt, etwa Regen.",
+      "bfs.state.station": "Nur an der Messstelle erhöht – zum Beispiel Regen im Freien, der drinnen kaum ankommt.",
+      "bfs.state.none": "Für den Vergleich fehlen noch Werte (hier: mindestens 24 Messstunden).",
+      "bfs.ratio": "Verhältnis hier zu Messstelle (24 Std): {v}",
+      "bfs.end": "Stand {t}",
+      "bfs.stale": "Der letzte Wert der Messstelle ist älter als 6 Stunden.",
+      "bfs.error": "BfS-Daten nicht abrufbar: {err}",
+      "bfs.chart": "Messstelle, letzte 7 Tage (µSv/h)",
+      "bfs.note": "Daten: {src}. „Erhöht“ heißt mindestens 15 % über dem jeweils üblichen Wert. Die Messstelle misst im Freien 1 m über dem Boden; drinnen liegen die Werte oft anders – das Verhältnis zeigt, wie stark.",
+      "dc.line": "Halbwertszeit {hl} · voraussichtlich bis {t} nachweisbar",
+      "dc.now": "Halbwertszeit {hl} · an der Nachweisgrenze",
+      "dc.note": "Abklingprognose: Schätzung aus Halbwertszeit und Signifikanz; gilt, solange die Quelle am selben Platz bleibt.",
+      "m.kind": "Probenart",
+      "m.kind_food": "Lebensmittel",
+      "m.kind_material": "Baustoff oder Gestein",
+      "m.kind_other": "Sonstiges",
+      "m.intake": "Verzehr pro Woche (g)",
+      "m.intake_ph": "z. B. 200",
+      "m.usage": "Verwendung",
+      "m.usage_bulk": "massiv verbaut (Beton, Mauerwerk)",
+      "m.usage_surface": "als Oberfläche (Fliesen, Platten)",
+      "m.intake_title": "Verzehrdosis",
+      "m.intake_val": "Bei {g} g pro Woche: <b>{v} µSv</b> zusätzlich pro Jahr (± {s})",
+      "m.intake_nd": "Bei {g} g pro Woche: unter {v} µSv pro Jahr (nichts nachgewiesen)",
+      "m.intake_note": "Dosiskoeffizienten für Erwachsene (Cs-137: 0,013 µSv/Bq); für Kinder gelten andere Werte. Kalium-40 zählt nicht mit, weil der Körper seinen Kaliumgehalt selbst regelt. Zum Vergleich: Die natürliche Strahlenexposition in Deutschland beträgt etwa 2100 µSv pro Jahr.",
+      "m.mat_title": "Baustoff-Bewertung",
+      "m.mat_index": "Index I = <b>{v}</b> ± {s}",
+      "m.mat_index_max": "Index I: höchstens <b>{v}</b>",
+      "m.mat_low": "bis {a}: unter 0,3 mSv pro Jahr zusätzlich",
+      "m.mat_medium": "zwischen {a} und {b}: 0,3 bis 1 mSv pro Jahr zusätzlich möglich",
+      "m.mat_high": "über {b}: mehr als 1 mSv pro Jahr möglich – genauer prüfen lassen",
+      "m.mat_note": "Index nach Richtlinie 2013/59/Euratom: I = Ra-226/300 + Th-232/200 + K-40/3000 (in Bq/kg); nicht Nachgewiesenes zählt mit der Nachweisgrenze. Probe zerkleinert in das kalibrierte Gefäß füllen, luftdicht verschließen und etwa 3 Wochen warten, damit sich die Radon-Folgeprodukte einstellen. Messzeit mehrere Stunden. Eine Abschätzung, keine amtliche Messung.",
+      "k.r7d": "7 Tage",
+      "k.r30d": "30 Tage",
+      "k.r1y": "Jahr",
+      "k.rall": "Alles",
+      "k.color_abs": "Farben nach µSv/h",
+      "k.color_rel": "Farben relativ zur Umgebung",
+      "k.min": "nur ab µSv/h",
+      "k.back": "Zur Übersicht",
+      "k.loading": "Karte wird geladen …",
+      "k.none": "Noch keine Strecken. Importiere eine Aufzeichnung der Radiacode-App (.rctrk oder GPX) – am einfachsten über das Teilen-Menü, siehe unten.",
+      "k.map_failed": "Die Karte konnte nicht geladen werden: {err}",
+      "k.days": "Tagesübersicht",
+      "k.track": "Strecke",
+      "k.tracks": "Strecken",
+      "k.intensity": "Zeit nach Intensität",
+      "k.hotspots": "Hotspots",
+      "k.hot_none": "Keine Hotspots – nichts liegt deutlich über der Umgebung.",
+      "k.hot_line": "{v} µSv/h · {r}× Umgebung",
+      "k.show": "Zeigen",
+      "k.km": "Strecke",
+      "k.dur": "Dauer",
+      "k.mean": "Mittel",
+      "k.max": "Höchstwert",
+      "k.dose": "Dosis unterwegs",
+      "k.speed": "Tempo (Durchschnitt)",
+      "k.chart": "Dosisleistung entlang der Strecke (µSv/h) – antippen zeigt die Stelle auf der Karte",
+      "k.removed": "Bereinigt: {g} GPS-Ausreißer, {s} hängende Werte",
+      "k.lag": "Verzögerung des Geräts ausgeglichen: {s} s",
+      "k.lag_none": "Verzögerung nicht bestimmbar – dafür braucht es einen Hotspot, der aus verschiedenen Richtungen passiert wurde.",
+      "k.flight": "Flug",
+      "k.delete_confirm": "Strecke {name} löschen?",
+      "k.grid_note": "Raster {m} m: Mittelwert je Zelle, mehrfach begangene Wege werden gemittelt. Hotspot heißt: mindestens 4 Streuungen und 25 % über der Umgebung.",
+      "k.track_note": "Punkte in Aufnahme-Reihenfolge, Farbe nach Dosisleistung. Rot umrandet: Hotspots.",
+      "k.legend_rel": "× Umgebung",
+      "k.popup": "{v} µSv/h im Mittel · höchstens {max} · {n} Messpunkte",
+      "k.popup_pt": "{v} µSv/h · {t}",
+      "k.in_period": "{n} Strecken im Zeitraum",
+      "k.import_title": "Strecken importieren",
+      "k.import_pick": "Datei wählen",
+      "k.hook": "Upload-Adresse",
+      "k.hook_copy": "Kopieren",
+      "k.hook_copied": "Adresse kopiert",
+      "k.hook_renew": "Neue Adresse erzeugen",
+      "k.hook_renew_confirm": "Neue Upload-Adresse erzeugen? Die bisherige funktioniert danach nicht mehr – Kurzbefehle müssen angepasst werden.",
+      "k.hook_ext": "Funktioniert auch unterwegs.",
+      "k.hook_int": "Nur im Heimnetz erreichbar. Für unterwegs in Home Assistant eine externe Adresse oder Home Assistant Cloud einrichten.",
+      "k.hook_secret": "Die Adresse ist geheim: Wer sie kennt, kann Dateien importieren. Bei Bedarf eine neue erzeugen.",
+      "k.ios_title": "iPhone: Kurzbefehl einrichten (einmalig)",
+      "k.ios_steps": "<ol><li>App <b>Kurzbefehle</b> öffnen, mit <b>+</b> einen neuen Kurzbefehl anlegen und „An Radiacode Analyse“ nennen.</li><li>Auf <b>ⓘ</b> tippen und <b>Im Share-Sheet anzeigen</b> einschalten.</li><li>Aktion <b>Inhalte von URL abrufen</b> hinzufügen: die kopierte Adresse einsetzen, Methode <b>POST</b>, Anfragetext <b>Formular</b>, ein Feld vom Typ <b>Datei</b> mit dem Schlüssel <b>file</b> und dem Wert <b>Kurzbefehleingabe</b>.</li><li>Aktion <b>Hinweis zeigen</b> hinzufügen und als Text <b>Inhalte von URL</b> wählen – so erscheint nach dem Import die Rückmeldung.</li><li>In der Radiacode-App eine Strecke öffnen → <b>Teilen</b> → <b>An Radiacode Analyse</b>.</li></ol>",
+      "k.android_title": "Android: App „HTTP Shortcuts“ einrichten (einmalig)",
+      "k.android_steps": "<ol><li>Die kostenlose App <b>HTTP Shortcuts</b> installieren (Google Play oder F-Droid).</li><li>Neuen Shortcut anlegen, Name „An Radiacode Analyse“, Methode <b>POST</b>, als URL die kopierte Adresse.</li><li>Unter <b>Request Body / Parameters</b> den Typ <b>Parameters (form-data)</b> wählen und einen Parameter vom Typ <b>Single File</b> mit dem Schlüssel <b>file</b> anlegen.</li><li>In der Radiacode-App eine Strecke teilen → <b>HTTP Shortcuts</b> („Send to…“) → <b>An Radiacode Analyse</b>. Die Antwort erscheint als Meldung.</li></ol><p>Alternativ: Dateien mit Syncthing o. ä. in den Ordner für den automatischen Import legen.</p>",
+      "k.privacy": "Die Strecken bleiben in Home Assistant. Nur die Kartenbilder werden von OpenStreetMap bzw. CARTO geladen.",
+      "k.open_map": "Auf der Karte zeigen",
+      "k.dup": "schon vorhanden", "k.points": "Messpunkte",
+      "k.layer_osm": "Straßenkarte",
+      "k.layer_dark": "Dunkel",
       "card.name": "Radiacode Analyse", "card.desc": "Nuklid-Erkennung, Spektrum-Labor, Messungen, Spektrogramm und Importe",
     },
     en: {
@@ -283,6 +414,127 @@
       "h.note": "From the K-40 peak of the last 6 hours, determined again every hour. The deviation compares the position of this peak with the energy correction from the total spectrum; positive values mean the device currently shows the energies slightly too low. The reference for the resolution is the median of the first 24 values of this device; “Resolution degraded” appears from 20 % above it. Until then, the typical value for this model applies, with a limit of 45 % above it. The temperature comes from the device.",
       "h.chart_dev": "Deviation from the energy correction (%), last 7 days", "h.chart_temp": "Device temperature (°C), last 7 days",
       "h.none": "No values yet – the first one follows after about 6 hours of connected measuring time.",
+      "tab.karte": "Map",
+      "ds.title": "Dose at this location",
+      "ds.today": "Today",
+      "ds.month": "This month",
+      "ds.year": "This year",
+      "ds.total": "total",
+      "ds.excess": "above background",
+      "ds.estimate": "Projected for the year",
+      "ds.basis": "from {h} measuring hours of the last 30 days",
+      "ds.baseline": "Usual value here: {v} µSv/h (median of the hourly means, 30 days)",
+      "ds.baseline_none": "The usual value for “above background” is known after 24 measuring hours.",
+      "ds.coverage": "{p} % of today recorded",
+      "ds.snow": "Snow cover: the radiation from the ground is partly shielded.",
+      "ds.snow_effect": "With snow, on average {v} % compared with times without snow (30 days).",
+      "ds.none": "No values yet – they are built from the dose rate while the device is connected.",
+      "ds.note": "Sum of the dose rate over the connected time, without sample measurements. “Above background” only counts, per day, what lies above the usual value of this location. Only the external radiation at the device is recorded; radon in the air we breathe and food come on top. The total natural radiation exposure in Germany averages about 2.1 mSv per year.",
+      "rn.avg": "Averages",
+      "rn.a24h": "24 h",
+      "rn.a7d": "7 days",
+      "rn.a30d": "30 days",
+      "rn.a1y": "1 year",
+      "rn.avg_note": "Relative to the current background; from hourly values, for the annual average from daily values.",
+      "rn.profile": "Daily cycle (last 30 days)",
+      "rn.profile_note": "Highest around {a}:00, lowest around {b}:00. At night, radon and its progeny collect near the ground in calm air (inversion); during the day, the air mixes them up again.",
+      "rn.profile_none": "The daily cycle appears once there are at least 3 values for every hour.",
+      "rn.rain_effect": "After rain, on average {v} % compared with dry hours (30 days).",
+      "bfs.title": "Comparison with the BfS measuring station",
+      "bfs.station": "{name}, {d} km away",
+      "bfs.value": "Station",
+      "bfs.own": "Here (last hour)",
+      "bfs.change": "{v} % against the usual value",
+      "bfs.state.normal": "Normal – no noticeable increase.",
+      "bfs.state.local": "Elevated only here – the cause is probably close to the device.",
+      "bfs.state.regional": "Elevated here and at the station – probably a regional effect, such as rain.",
+      "bfs.state.station": "Elevated only at the station – for example rain outdoors that hardly reaches indoors.",
+      "bfs.state.none": "Values are still missing for the comparison (here: at least 24 measuring hours).",
+      "bfs.ratio": "Ratio here to station (24 h): {v}",
+      "bfs.end": "as of {t}",
+      "bfs.stale": "The station's last value is older than 6 hours.",
+      "bfs.error": "BfS data not available: {err}",
+      "bfs.chart": "Station, last 7 days (µSv/h)",
+      "bfs.note": "Data: {src}. “Elevated” means at least 15 % above the usual value. The station measures outdoors 1 m above the ground; indoor values often differ – the ratio shows by how much.",
+      "dc.line": "Half-life {hl} · probably detectable until {t}",
+      "dc.now": "Half-life {hl} · at the detection limit",
+      "dc.note": "Decay forecast: estimate from half-life and significance; valid as long as the source stays in the same place.",
+      "m.kind": "Sample type",
+      "m.kind_food": "Food",
+      "m.kind_material": "Building material or rock",
+      "m.kind_other": "Other",
+      "m.intake": "Consumption per week (g)",
+      "m.intake_ph": "e.g. 200",
+      "m.usage": "Use",
+      "m.usage_bulk": "in bulk (concrete, masonry)",
+      "m.usage_surface": "as a surface (tiles, slabs)",
+      "m.intake_title": "Ingestion dose",
+      "m.intake_val": "At {g} g per week: <b>{v} µSv</b> extra per year (± {s})",
+      "m.intake_nd": "At {g} g per week: below {v} µSv per year (nothing detected)",
+      "m.intake_note": "Dose coefficients for adults (Cs-137: 0.013 µSv/Bq); other values apply to children. Potassium-40 does not count because the body regulates its potassium content itself. For comparison: natural radiation exposure in Germany is about 2100 µSv per year.",
+      "m.mat_title": "Building material assessment",
+      "m.mat_index": "Index I = <b>{v}</b> ± {s}",
+      "m.mat_index_max": "Index I: at most <b>{v}</b>",
+      "m.mat_low": "up to {a}: below 0.3 mSv per year in addition",
+      "m.mat_medium": "between {a} and {b}: 0.3 to 1 mSv per year in addition possible",
+      "m.mat_high": "above {b}: more than 1 mSv per year possible – have it checked more closely",
+      "m.mat_note": "Index according to Directive 2013/59/Euratom: I = Ra-226/300 + Th-232/200 + K-40/3000 (in Bq/kg); what was not detected counts with its detection limit. Fill the crushed sample into the calibrated container, seal it airtight and wait about 3 weeks so that the radon progeny build up. Measuring time several hours. An estimate, not an official measurement.",
+      "k.r7d": "7 days",
+      "k.r30d": "30 days",
+      "k.r1y": "Year",
+      "k.rall": "All",
+      "k.color_abs": "Colors by µSv/h",
+      "k.color_rel": "Colors relative to surroundings",
+      "k.min": "only from µSv/h",
+      "k.back": "Back to overview",
+      "k.loading": "Loading map …",
+      "k.none": "No tracks yet. Import a recording from the Radiacode app (.rctrk or GPX) – easiest via the share menu, see below.",
+      "k.map_failed": "The map could not be loaded: {err}",
+      "k.days": "Daily overview",
+      "k.track": "track",
+      "k.tracks": "tracks",
+      "k.intensity": "Time by intensity",
+      "k.hotspots": "Hotspots",
+      "k.hot_none": "No hotspots – nothing is clearly above the surroundings.",
+      "k.hot_line": "{v} µSv/h · {r}× surroundings",
+      "k.show": "Show",
+      "k.km": "Distance",
+      "k.dur": "Duration",
+      "k.mean": "Mean",
+      "k.max": "Maximum",
+      "k.dose": "Dose on the way",
+      "k.speed": "Speed (average)",
+      "k.chart": "Dose rate along the track (µSv/h) – tap to show the spot on the map",
+      "k.removed": "Cleaned: {g} GPS outliers, {s} stuck values",
+      "k.lag": "Device delay compensated: {s} s",
+      "k.lag_none": "Delay not determinable – this needs a hotspot that was passed from different directions.",
+      "k.flight": "Flight",
+      "k.delete_confirm": "Delete track {name}?",
+      "k.grid_note": "Grid {m} m: mean per cell, paths walked several times are averaged. Hotspot means: at least 4 spreads and 25 % above the surroundings.",
+      "k.track_note": "Points in recording order, color by dose rate. Red outline: hotspots.",
+      "k.legend_rel": "× surroundings",
+      "k.popup": "{v} µSv/h on average · maximum {max} · {n} measuring points",
+      "k.popup_pt": "{v} µSv/h · {t}",
+      "k.in_period": "{n} tracks in this period",
+      "k.import_title": "Import tracks",
+      "k.import_pick": "Choose file",
+      "k.hook": "Upload address",
+      "k.hook_copy": "Copy",
+      "k.hook_copied": "Address copied",
+      "k.hook_renew": "Create new address",
+      "k.hook_renew_confirm": "Create a new upload address? The previous one will stop working – shortcuts must be updated.",
+      "k.hook_ext": "Also works on the go.",
+      "k.hook_int": "Only reachable in the home network. For use on the go, set up an external address or Home Assistant Cloud in Home Assistant.",
+      "k.hook_secret": "The address is secret: anyone who knows it can import files. Create a new one if needed.",
+      "k.ios_title": "iPhone: set up a shortcut (once)",
+      "k.ios_steps": "<ol><li>Open the <b>Shortcuts</b> app, create a new shortcut with <b>+</b> and name it “To Radiacode Analysis”.</li><li>Tap <b>ⓘ</b> and turn on <b>Show in Share Sheet</b>.</li><li>Add the action <b>Get Contents of URL</b>: paste the copied address, method <b>POST</b>, request body <b>Form</b>, one field of type <b>File</b> with the key <b>file</b> and the value <b>Shortcut Input</b>.</li><li>Add the action <b>Show Alert</b> and choose <b>Contents of URL</b> as its text – this shows the feedback after the import.</li><li>In the Radiacode app, open a track → <b>Share</b> → <b>To Radiacode Analysis</b>.</li></ol>",
+      "k.android_title": "Android: set up the “HTTP Shortcuts” app (once)",
+      "k.android_steps": "<ol><li>Install the free app <b>HTTP Shortcuts</b> (Google Play or F-Droid).</li><li>Create a new shortcut named “To Radiacode Analysis”, method <b>POST</b>, with the copied address as URL.</li><li>Under <b>Request Body / Parameters</b>, choose the type <b>Parameters (form-data)</b> and add a parameter of type <b>Single File</b> with the key <b>file</b>.</li><li>In the Radiacode app, share a track → <b>HTTP Shortcuts</b> (“Send to…”) → <b>To Radiacode Analysis</b>. The answer appears as a message.</li></ol><p>Alternatively: put the files into the folder for automatic import with Syncthing or similar.</p>",
+      "k.privacy": "The tracks stay in Home Assistant. Only the map images are loaded from OpenStreetMap or CARTO.",
+      "k.open_map": "Show on the map",
+      "k.dup": "already there", "k.points": "measuring points",
+      "k.layer_osm": "Street map",
+      "k.layer_dark": "Dark",
       "card.name": "Radiacode Analysis", "card.desc": "Nuclide identification, spectrum lab, measurements, spectrogram and imports",
     },
   };
@@ -364,7 +616,9 @@
     artificial: "binary_sensor", alarm: "binary_sensor", connection: "switch" };
   const STATUS = { live: "ok", cached: "ok", stale: "bad", reconnecting: "warn", waiting_for_advertisement: "warn",
     waiting_for_measurement: "warn", disabled: "off" };
-  const TABS = ["live", "analyse", "labor", "messung", "verlauf", "importe", "datenbank", "geraet"];
+  const TABS = ["live", "analyse", "labor", "messung", "verlauf", "karte", "importe", "datenbank", "geraet"];
+  const KCOL = ["#4cd964", "#b4e35a", "#ffd24a", "#ff9f0a", "#ff453a", "#c49bff"];
+  const KREL = [1.1, 1.3, 1.6, 2.5, 5];
   const C = { grid: "#24303a", axis: "#8b9aa6", spec: "#4cd964", fill: "rgba(76,217,100,.16)", cont: "#5aa9ff",
     bg: "#ffd24a", mark: "#ff9f0a", nat: "#4cd964", art: "#ff453a", med: "#c49bff", cross: "#e8eef2", dose: "#ffd24a" };
 
@@ -699,6 +953,26 @@
   .lib button{text-align:left;background:var(--panel2);border:1px solid var(--line);border-left:4px solid var(--green);border-radius:8px;padding:8px 10px}
   .lib button.art{border-left-color:var(--l2)}.lib button.med{border-left-color:var(--violet)}
   .lib button small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
+  .map{height:460px;border-radius:8px;overflow:hidden;background:#0f1418;border:1px solid var(--line)}
+  .map .leaflet-container{background:#0f1418}
+  .legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12.5px;color:var(--mut);margin-top:8px;align-items:center}
+  .legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+  .cls{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--panel2);min-width:80px}
+  .cls span{display:block;height:100%}
+  .day{border-bottom:1px solid var(--line);padding:8px 0}
+  .day .dh{display:flex;justify-content:space-between;gap:8px;align-items:center;cursor:pointer;flex-wrap:wrap}
+  .trk{display:flex;justify-content:space-between;gap:8px;padding:7px 8px;margin-top:6px;border-radius:8px;background:var(--panel2);cursor:pointer;flex-wrap:wrap}
+  .trk.sel{outline:2px solid var(--green)}
+  .url{font-family:ui-monospace,monospace;font-size:12.5px;word-break:break-all;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+  .steps ol{margin:6px 0 0;padding-left:20px;line-height:1.55;font-size:13.5px}
+  .steps p{margin:6px 0 0;font-size:13.5px;line-height:1.55}
+  .prof{display:flex;align-items:flex-end;gap:2px;height:46px;margin-top:6px}
+  .prof span{flex:1;background:#2f5f8f;border-radius:2px 2px 0 0;min-height:2px}
+  .prof span.pk{background:var(--blue)}
+  .avg{display:flex;gap:14px;flex-wrap:wrap;font-size:13.5px;margin-top:8px}
+  .avg b{font-size:15px}
+  .leaflet-popup-content{color:#111;font-size:13px}
+  @media(max-width:600px){.map{height:360px}}
   @media(min-width:900px){
     .g2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
     .g21{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
@@ -763,6 +1037,7 @@
       } catch (e) { this._err = e.message || String(e); this._st = null; }
       if (this._tab === "labor" || this._tab === "messung") await this._loadSpectrum();
       if (this._tab === "verlauf") await this._loadSpectrogram();
+      if (this._tab === "karte") await this._loadTracks();
       if (this._typing()) { this._deferRender(); return; }
       this._render();
     }
@@ -844,7 +1119,8 @@
         return;
       }
       const fn = { live: this._tLive, analyse: this._tAnalyse, labor: this._tLabor, messung: this._tMessung, verlauf: this._tVerlauf,
-        importe: this._tImporte, datenbank: this._tDatenbank, geraet: this._tGeraet }[this._tab] || this._tLive;
+        karte: this._tKarte, importe: this._tImporte, datenbank: this._tDatenbank, geraet: this._tGeraet }[this._tab] || this._tLive;
+      if (this._tab !== "karte") this._dropMap();
       fn.call(this, body);
     }
 
@@ -856,6 +1132,7 @@
         this._render();
       }
       if (tab === "verlauf" && !this._sg) { await this._loadSpectrogram(); this._render(); }
+      if (tab === "karte") { await this._loadTracks(); this._render(); }
       if (tab === "datenbank" && !this._lib) { try { this._lib = await this._msg("library"); } catch (e) { this._lib = []; } this._render(); }
     }
 
@@ -1010,7 +1287,46 @@
         <button class="btn sm" data-dl="export" data-q="${j("n42")}">N42</button><button class="btn sm" data-dl="export" data-q="${j("csv")}">CSV</button>${extra || ""}</div>`;
     }
 
+    _kindFields(pre, kind, intake, usage) {
+      return `<div class="fields"><label>${t("m.kind")}<select id="${pre}kind">${["food", "material", "other"].map((k) =>
+          `<option value="${k}" ${k === kind ? "selected" : ""}>${t("m.kind_" + k)}</option>`).join("")}</select></label>
+        ${kind === "food" ? `<label>${t("m.intake")}<input type="number" id="${pre}intake" min="0" max="100000" step="any" inputmode="decimal" placeholder="${t("m.intake_ph")}" value="${esc(intake ?? "")}"></label>` : ""}
+        ${kind === "material" ? `<label>${t("m.usage")}<select id="${pre}usage">${["bulk", "surface"].map((k) =>
+          `<option value="${k}" ${k === usage ? "selected" : ""}>${t("m.usage_" + k)}</option>`).join("")}</select></label>` : ""}</div>
+        ${kind === "material" ? `<p class="note">${t("m.mat_note")}</p>` : ""}`;
+    }
+
+    _materialBlock(act) {
+      const m = act.material;
+      if (!m) return "";
+      const bq = (v) => nf(v, Math.abs(v) < 10 ? 1 : 0);
+      const extra = (act.items || []).filter((it) => it.key !== "K-40" && it.detected);
+      const [a, b] = m.limits;
+      const idx = m.upper_bound ? t("m.mat_index_max", { v: nf(m.index, 2) }) : t("m.mat_index", { v: nf(m.index, 2), s: nf(m.index_sigma, 2) });
+      return `<div class="act"><h3>${t("m.mat_title")}</h3>
+        <div class="cs">${idx} – <span class="${m.level === "high" ? "err" : ""}">${t("m.mat_" + m.level, { a: nf(a, 1), b: nf(b, 0) })}</span>
+          <div class="hint">${t("m.usage")}: ${t("m.usage_" + m.usage)}</div></div>
+        <table><tr><th>${t("m.act_col_nuc")}</th><th class="r">${t("m.act_col_value")}</th><th class="r">${t("m.act_col_mda")}</th></tr>
+        ${m.items.concat(extra).map((it) => `<tr><td>${esc(tx(it.name) || it.key)}</td>
+          <td class="r">${it.detected ? `${bq(it.bq_kg)} ± ${bq(it.sigma)}` : t("m.act_below", { v: bq(it.mda) })}</td><td class="r">${bq(it.mda)}</td></tr>`).join("")}</table>
+        <p class="note">${t("m.mat_note")}</p></div>`;
+    }
+
+    _intakeBlock(act) {
+      const it = act.intake;
+      if (!it) return "";
+      const g = nf(it.g_week, it.g_week % 1 ? 1 : 0), v = (x) => nf(x, x < 10 ? 2 : 1);
+      const up = (it.items || []).filter((x) => !x.detected && (x.key === "Cs-137" || x.key === "Cs-134")).reduce((a, x) => a + (x.below || 0), 0);
+      return `<div class="act"><h3>${t("m.intake_title")}</h3><div class="cs">${it.detected ? t("m.intake_val", { g, v: v(it.usv), s: v(it.sigma) })
+        : t("m.intake_nd", { g, v: v(up) })}</div><p class="note">${t("m.intake_note")}</p></div>`;
+    }
+
     _activityBlock(act) {
+      if (act && act.kind === "material" && act.material) return this._materialBlock(act);
+      return this._activityBlockFood(act) + (act ? this._intakeBlock(act) : "");
+    }
+
+    _activityBlockFood(act) {
       if (!act || !(act.items || []).length) return "";
       const bq = (v) => nf(v, Math.abs(v) < 10 ? 1 : 0);
       const lim = (act.limits && act.limits.general) || 600;
@@ -1035,6 +1351,63 @@
       if (h.on && h.after_rain) out += `<p class="note">${t("rn.rain")}</p>`;
       if ((st.artificial || {}).on) out += `<p class="note">${t("rn.paused")}</p>`;
       return out + `<p class="note">${t("rn.note")}</p>`;
+    }
+
+    _radonStats() {
+      const rs = (this._st || {}).radon_stats || {}, av = rs.averages || {};
+      const keys = ["24h", "7d", "30d", "1y"];
+      let out = "";
+      if (keys.some((k) => av[k])) {
+        out += `<div class="avg"><span class="hint">${t("rn.avg")}:</span>${keys.map((k) => `<span>${t("rn.a" + k)} <b>${av[k] ? nf(av[k].index, 0) + " %" : "–"}</b></span>`).join("")}</div>
+          <p class="note">${t("rn.avg_note")}</p>`;
+      }
+      const pr = rs.profile;
+      if (pr && pr.values) {
+        const mx = Math.max(...pr.values, 1);
+        out += `<h3 style="margin-top:12px">${t("rn.profile")}</h3><div class="prof">${pr.values.map((v, i) =>
+          `<span class="${i === pr.peak_hour ? "pk" : ""}" style="height:${Math.max(4, v / mx * 100)}%" title="${i}:00 · ${nf(v, 0)} %"></span>`).join("")}</div>
+          <div class="legend" style="justify-content:space-between"><span>0</span><span>6</span><span>12</span><span>18</span><span>23</span></div>
+          <p class="note">${t("rn.profile_note", { a: pr.peak_hour, b: pr.low_hour })}</p>`;
+      } else if ((rs.hours || 0) > 0) out += `<p class="note">${t("rn.profile_none")}</p>`;
+      if (rs.rain_effect != null) out += `<p class="note">${t("rn.rain_effect", { v: (rs.rain_effect > 0 ? "+" : "") + nf(rs.rain_effect, 0) })}</p>`;
+      return out;
+    }
+
+    _dosePanel() {
+      const d = (this._st || {}).dose || {};
+      const day = d.day || {}, mon = d.month || {}, yr = d.year || {}, est = d.estimate || {};
+      const v = (x) => (x == null ? "–" : nf(x, x < 10 ? 2 : x < 100 ? 1 : 0));
+      if (day.dose == null && !(mon.days || yr.days)) return `<div class="p"><h3>${t("ds.title")}</h3><div class="empty">${t("ds.none")}</div><p class="note">${t("ds.note")}</p></div>`;
+      const cell = (lbl, p) => `<div><div class="k">${lbl}</div><div class="v">${v(p.dose)} µSv</div>
+        <div class="hint">${t("ds.excess")}: ${v(p.excess)} µSv</div></div>`;
+      return `<div class="p"><h3>${t("ds.title")}</h3>
+        <div class="kv">${cell(t("ds.today"), day)}${cell(t("ds.month"), mon)}${cell(t("ds.year"), yr)}
+          <div><div class="k">${t("ds.estimate")}</div><div class="v">${est.msv_year != null ? nf(est.msv_year, 2) + " mSv/a" : "–"}</div>
+          <div class="hint">${t("ds.basis", { h: nf(est.basis_hours || 0, 0) })}</div></div></div>
+        <p class="note">${d.baseline != null ? t("ds.baseline", { v: nf(d.baseline, 3) }) : t("ds.baseline_none")}
+          · ${t("ds.coverage", { p: nf((day.coverage || 0) * 100, 0) })}</p>
+        ${d.snow ? `<p class="note">❄ ${t("ds.snow")}</p>` : ""}
+        ${d.snow_effect != null ? `<p class="note">${t("ds.snow_effect", { v: (d.snow_effect > 0 ? "+" : "") + nf(d.snow_effect, 0) })}</p>` : ""}
+        <p class="note">${t("ds.note")}</p></div>`;
+    }
+
+    _bfsPanel() {
+      const b = (this._st || {}).bfs;
+      if (!b) return "";
+      const src = `<a style="color:var(--blue)" href="${esc(b.source_url)}" target="_blank" rel="noopener">${esc(b.attribution)}</a>`;
+      if (!b.name) return `<div class="p" style="grid-column:1/-1"><h3>${t("bfs.title")}</h3>
+        ${b.error ? `<div class="err">${t("bfs.error", { err: esc(b.error) })}</div>` : `<div class="empty">${t("k.loading")}</div>`}
+        <p class="note">${t("bfs.note", { src })}</p></div>`;
+      const ch = (x) => (x == null ? "" : `<div class="hint">${t("bfs.change", { v: (x > 0 ? "+" : "") + nf(x, 0) })}</div>`);
+      const state = b.state ? t("bfs.state." + b.state) : t("bfs.state.none");
+      return `<div class="p" style="grid-column:1/-1"><h3>${t("bfs.title")} <span class="sub">${t("bfs.station", { name: esc(b.name), d: nf(b.distance_km, 1) })}</span></h3>
+        <div class="kv"><div><div class="k">${t("bfs.value")}</div><div class="v">${nf(b.value, 3)} µSv/h</div>${ch(b.station_change)}</div>
+          <div><div class="k">${t("bfs.own")}</div><div class="v">${nf(b.own_rate, 3)} µSv/h</div>${ch(b.own_change)}</div>
+          <div style="grid-column:span 2"><div class="k">${t("bfs.end", { t: when(b.end) })}</div><div class="v${b.state === "local" || b.state === "regional" ? " wv" : ""}" style="font-size:15px">${state}</div>
+          ${b.ratio != null ? `<div class="hint">${t("bfs.ratio", { v: nf(b.ratio, 2) })}</div>` : ""}</div></div>
+        ${b.stale ? `<p class="note">${t("bfs.stale")}</p>` : ""}${b.error ? `<div class="err">${t("bfs.error", { err: esc(b.error) })}</div>` : ""}
+        ${(b.series || []).length ? `<h3 style="margin-top:12px">${t("bfs.chart")}</h3><canvas id="bfsc"></canvas>` : ""}
+        <p class="note">${t("bfs.note", { src })}</p></div>`;
     }
 
     _healthPanel() {
@@ -1130,9 +1503,17 @@
           · ${t("live.total", { s: esc(tx(lt.summary) || "–") })}</p></div>
         <div class="p" style="grid-column:1/-1"><div class="bar"><h3 style="margin:0">${t("live.dose_rate")}</h3><span class="sp"></span>
           <div class="seg">${ranges.map(([r, l]) => `<button data-range="${r}" aria-pressed="${this._view.range === r}">${l}</button>`).join("")}</div></div>
-          <canvas id="dose"></canvas></div></div>`;
+          <canvas id="dose"></canvas></div>
+        ${this._dosePanel()}<div class="p"><h3>${t("rn.title")} – ${t("rn.avg")}</h3>${this._radonStats() || `<p class="note">${t("rn.profile_none")}</p>`}</div>
+        ${this._bfsPanel()}</div>`;
       body.querySelectorAll("[data-range]").forEach((b) => b.addEventListener("click", () => { this._view.range = +b.dataset.range; this._hist = null; this._render(); }));
       this._drawDose();
+      const bc = body.querySelector("#bfsc"), bs = ((this._st || {}).bfs || {}).series || [];
+      if (bc && bs.length) {
+        const vs = bs.map((p) => p[1]), lo = Math.min(...vs), hi = Math.max(...vs), pad = Math.max((hi - lo) * 0.3, hi * 0.05);
+        drawSeries(bc, bs.map((p) => [p[0] * 1000, p[1]]), { t0: bs[0][0] * 1000, t1: bs[bs.length - 1][0] * 1000, color: C.cont, height: 130,
+          ref: this._st.bfs.median_7d, range: [Math.max(0, lo - pad), hi + pad] });
+      }
     }
 
     async _drawDose() {
@@ -1167,10 +1548,19 @@
           ${x.also && x.also.length ? `<div class="lines">${t("nb.also", { list: esc(x.also.map(tx).join(", ")) })}</div>` : ""}
           ${compact ? "" : `<div class="lines">${t("nb.lines", { lines: (x.lines_expected || x.lines_found || []).map((e) =>
             `<span class="${(x.lines_missing || []).includes(e) ? "miss" : "ok"}">${nf(e, 1)}</span>`).join(" · ") })}
-            ${src ? `<br>${t("nb.typical", { src: esc(src) })}` : ""}</div>`}</div>`;
+            ${src ? `<br>${t("nb.typical", { src: esc(src) })}` : ""}</div>`}
+          ${this._decayLine(res, x)}</div>`;
       }
+      if ((res.decay || []).length) h += `<p class="note">${t("dc.note")}</p>`;
       if (!compact && res.notes && res.notes.length) h += `<p class="note">${res.notes.map((x) => esc(tx(x))).join("<br>")}</p>`;
       return h;
+    }
+
+    _decayLine(res, x) {
+      const d = (res.decay || []).find((y) => y.key === x.key);
+      if (!d) return "";
+      const hl = halfLife(d.half_life_s);
+      return `<div class="lines">⏳ ${d.seconds > 0 ? t("dc.line", { hl, t: when(d.until) }) : t("dc.now", { hl })}</div>`;
     }
 
     _tAnalyse(body) {
@@ -1343,6 +1733,7 @@
             ${cal ? `<label>${t("m.k_pct")}<input type="number" id="mk" min="0.1" max="100" step="any" inputmode="decimal" value="${esc(vw.mk ?? 52.4)}"></label>`
               : `<label>${t("m.geometry")}<select id="mgeo"><option value="">${t("m.geo_none")}</option>
                 ${geos.map((g) => `<option value="${esc(g.id)}" ${g.id === vw.mgeo ? "selected" : ""}>${esc(tx(g.name))}</option>`).join("")}</select></label>`}</div>
+          ${cal ? "" : this._kindFields("m", vw.mkind || "food", vw.mintake ?? "", vw.musage || "bulk")}
           <p class="note">${cal ? t("m.cal_note") : geos.length ? t("m.act_hint") : t("m.geos_none")}</p>
           <div class="bar" style="margin-top:12px"><button class="btn pri" id="mstart">${t("m.start")}</button><span id="merr" class="err"></span></div>
           <p class="note">${t("m.tip")}</p></div>`;
@@ -1353,8 +1744,11 @@
           <td class="r"><button class="btn sm" data-geodel="${esc(g.id)}">${t("btn.delete")}</button></td></tr>`).join("")}</table>`
         : `<p class="note">${t("m.geos_none")}</p>`}</div>`;
       const bq = (x) => nf(x, Math.abs(x) < 10 ? 1 : 0);
-      const actTxt = (a) => !a ? "" : `<br><span class="hint">${t("m.act_cs")}: ${a.radiocesium_detected
-        ? `${bq(a.radiocesium)} ± ${bq(a.radiocesium_sigma)} Bq/kg` : `${t("m.act_below", { v: bq(a.radiocesium_mda) })} Bq/kg`}</span>`;
+      const actTxt = (a) => !a ? "" : a.kind === "material" && a.index != null
+        ? `<br><span class="hint">${a.index_upper ? t("m.mat_index_max", { v: nf(a.index, 2) }) : `Index I = <b>${nf(a.index, 2)}</b>`}</span>`
+        : `<br><span class="hint">${t("m.act_cs")}: ${a.radiocesium_detected
+        ? `${bq(a.radiocesium)} ± ${bq(a.radiocesium_sigma)} Bq/kg` : `${t("m.act_below", { v: bq(a.radiocesium_mda) })} Bq/kg`}${a.intake_usv != null
+        ? ` · ${t("m.intake_title")}: ${nf(a.intake_usv, a.intake_usv < 10 ? 2 : 1)} µSv/a` : ""}</span>`;
       body.innerHTML = `<div class="grid g2 g21"><div class="grid" style="align-content:start">${top}${geoPanel}</div>
         <div class="p"><h3>${t("m.previous")}</h3>${list.length ? `<table><tr><th>${t("m.sample")}</th><th>${t("m.result")}</th><th class="r">${t("m.duration")}</th></tr>
           ${list.map((x) => `<tr class="click" data-m="${esc(x.id)}"><td>${esc(tx(x.name))}${x.calibration != null ? ` <span class="tag">${t("m.cal_tag")}</span>` : ""}<br><span class="hint">${when(x.started)}</span></td>
@@ -1364,6 +1758,9 @@
       body.querySelectorAll("[data-d]").forEach((b) => b.addEventListener("click", () => { this._view.mdur = +b.dataset.d; this._render(); }));
       const bind = (id, key, ev) => { const el = body.querySelector(id); if (el) el.addEventListener(ev || "input", () => { this._view[key] = el.value; }); };
       bind("#mname", "mname"); bind("#mmass", "mmass"); bind("#mk", "mk"); bind("#mgeo", "mgeo", "change");
+      bind("#mintake", "mintake"); bind("#musage", "musage", "change");
+      const mkd = body.querySelector("#mkind");
+      if (mkd) mkd.addEventListener("change", () => { this._view.mkind = mkd.value; this._render(); });
       const mc0 = body.querySelector("#mcal");
       if (mc0) mc0.addEventListener("change", () => { this._view.mcal = mc0.checked; this._render(); });
       const st0 = body.querySelector("#mstart");
@@ -1380,6 +1777,15 @@
           if (vw.mgeo && !massTxt) { er.textContent = t("m.need_mass"); return; }
           if (massTxt) payload.mass_g = mass;
           if (vw.mgeo) payload.geometry_id = vw.mgeo;
+          const kind = vw.mkind || "food";
+          payload.kind = kind;
+          if (kind === "material") payload.usage = vw.musage || "bulk";
+          const it = String(vw.mintake ?? "").trim();
+          if (kind === "food" && it) {
+            const g = Number(it.replace(",", "."));
+            if (!(g >= 0 && g <= 100000)) { er.textContent = t("m.mass_range"); return; }
+            payload.intake_g_week = g;
+          }
         }
         st0.disabled = true; er.textContent = "";
         try { await this._msg("measurement_start", payload); vw.mname = ""; await this._load(); }
@@ -1428,6 +1834,7 @@
         ${canRe ? `<details ${m.activity ? "" : "open"}><summary>${t("m.recalc")}</summary><div class="fields">
           <label>${t("m.mass")}<input type="number" id="rmass" min="1" max="100000" step="any" inputmode="decimal" placeholder="${t("m.mass_ph")}" value="${m.mass_g != null ? esc(m.mass_g) : ""}"></label>
           <label>${t("m.geometry")}<select id="rgeo">${geos.map((g) => `<option value="${esc(g.id)}" ${g.id === m.geometry_id ? "selected" : ""}>${esc(tx(g.name))}</option>`).join("")}</select></label></div>
+          ${this._kindFields("r", this._view.rkind || m.kind || "food", m.intake_g_week ?? "", m.usage || "bulk")}
           <div class="bar" style="margin-top:8px"><button class="btn" id="rgo">${t("m.recalc_btn")}</button><span class="err" id="rerr"></span></div></details>` : ""}
         <canvas id="mdspec" style="margin-top:8px"></canvas>
         <div class="bar" style="margin-top:8px"><button class="btn" data-dl="report" data-q="${esc(JSON.stringify({ measurement_id: m.id }))}">${t("m.report")}</button>
@@ -1451,13 +1858,25 @@
       if (rgo) rgo.addEventListener("click", async () => {
         const mass = Number(String(el.querySelector("#rmass").value).replace(",", ".")), gid = el.querySelector("#rgeo").value, er = el.querySelector("#rerr");
         if (!(mass >= 1 && mass <= 100000)) { er.textContent = t("m.mass_range"); return; }
+        const kind = el.querySelector("#rkind") ? el.querySelector("#rkind").value : "food";
+        const extra = { kind };
+        if (kind === "material") extra.usage = el.querySelector("#rusage").value;
+        if (kind === "food") {
+          const it = String(el.querySelector("#rintake").value || "").trim();
+          const g = it ? Number(it.replace(",", ".")) : 0;
+          if (!(g >= 0 && g <= 100000)) { er.textContent = t("m.mass_range"); return; }
+          extra.intake_g_week = g;
+        }
         rgo.disabled = true; er.textContent = "";
         try {
-          const a = await this._msg("measurement_activity", { measurement_id: m.id, mass_g: mass, geometry_id: gid });
-          this._meas = { ...m, activity: a, mass_g: mass, geometry_id: gid }; this._render();
+          const a = await this._msg("measurement_activity", { measurement_id: m.id, mass_g: mass, geometry_id: gid, ...extra });
+          this._view.rkind = null;
+          this._meas = { ...m, activity: a, mass_g: mass, geometry_id: gid, kind, usage: extra.usage || m.usage, intake_g_week: extra.intake_g_week || null }; this._render();
         } catch (e) { er.textContent = e.message; rgo.disabled = false; }
       });
-      el.querySelector("#mdclose").addEventListener("click", () => { this._meas = null; this._render(); });
+      const rk = el.querySelector("#rkind");
+      if (rk) rk.addEventListener("change", () => { this._view.rkind = rk.value; this._render(); });
+      el.querySelector("#mdclose").addEventListener("click", () => { this._meas = null; this._view.rkind = null; this._render(); });
       el.querySelector("#mddel").addEventListener("click", async () => {
         if (!confirm(t("m.confirm_delete", { name: tx(m.name) }))) return;
         await this._msg("measurement_delete", { measurement_id: m.id }); this._meas = null; this._load();
@@ -1494,6 +1913,314 @@
       if (pts.length) drawSeries(body.querySelector("#sgcps"), pts, { t0: pts[0][0], t1: pts[pts.length - 1][0], color: C.spec, height: 150 });
       const rn = body.querySelector("#sgrn");
       if (rn && pts.length) drawSeries(rn, sg.radon.map((x, i) => [Date.parse(sg.t[i]), x]), { t0: pts[0][0], t1: pts[pts.length - 1][0], color: C.cont, height: 150, ref: 100 });
+    }
+
+    async _loadTracks() {
+      try { this._trk = await this._msg("tracks"); }
+      catch (e) { this._trk = { error: e.message, tracks: [], days: [], classes: [0.1, 0.2, 0.5, 1, 5], webhook: {} }; }
+    }
+
+    async _openTrack(id, switchTab) {
+      if (switchTab && this._tab !== "karte") { this._tab = "karte"; await this._loadTracks(); }
+      try { this._trkData = await this._msg("track_get", { track_id: id }); this._trkSel = id; }
+      catch (e) { this._toast(`<span class="err">${esc(e.message)}</span>`); return; }
+      this._mapFit = true; this._render();
+      const m = this.shadowRoot.getElementById("kmap"); if (m && m.scrollIntoView) m.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+
+    _closeTrack() { this._trkSel = null; this._trkData = null; this._mapFit = true; this._render(); }
+
+    _kRange() {
+      const r = this._view.mapRange || "30d", now = Date.now() / 1000;
+      const d = { "7d": 7, "30d": 30, "1y": 365 }[r];
+      return d ? [now - d * 86400, null] : [null, null];
+    }
+
+    _kTracks() {
+      const [a] = this._kRange();
+      return ((this._trk || {}).tracks || []).filter((x) => a == null || (x.end || 0) >= a);
+    }
+
+    _kColor(v, bg) {
+      if (this._view.mapColor === "rel" && bg > 0) {
+        const r = v / bg; let i = 0; while (i < KREL.length && r >= KREL[i]) i++; return KCOL[i];
+      }
+      const cl = (this._trk || {}).classes || [0.1, 0.2, 0.5, 1, 5]; let i = 0; while (i < cl.length && v >= cl[i]) i++; return KCOL[i];
+    }
+
+    _dropMap() { this._drawSig = null; if (this._mapObj) { try { this._mapObj.remove(); } catch (e) { this._mapObj = null; } this._mapObj = null; this._grid = null; this._gridKey = null; } }
+
+    _tKarte(body) {
+      if (!this._trk) { body.innerHTML = `<div class="p empty">${t("k.loading")}</div>`; this._loadTracks().then(() => this._render()); return; }
+      if (this._mapObj && body.querySelector("#kmap")) { this._kPanels(body); this._kDraw(false); return; }
+      this._dropMap();
+      body.innerHTML = `<link rel="stylesheet" href="${STATIC}/leaflet/leaflet.css?v=${VERSION}"><div class="grid">
+        <div class="p"><div id="kbar"></div><div class="map" id="kmap"></div><div id="klegend" class="legend"></div><p class="note" id="knote"></p></div>
+        <div class="grid g2"><div class="p" id="kdays"></div><div class="p" id="kside"></div></div>
+        <div class="p" id="kimport"></div></div>`;
+      this._kPanels(body);
+      this._kInit();
+    }
+
+    _kPanels(body) {
+      const v = this._view, sel = !!this._trkData;
+      const bar = body.querySelector("#kbar");
+      bar.innerHTML = `<div class="bar">${sel ? `<button class="btn" id="kback">← ${t("k.back")}</button><h3 style="margin:0">${esc(this._trkData.name || "")}</h3>`
+          : `<div class="seg">${["7d", "30d", "1y", "all"].map((r) => `<button data-kr="${r}" aria-pressed="${(v.mapRange || "30d") === r}">${t("k.r" + r)}</button>`).join("")}</div>`}
+        <span class="sp"></span><select id="kcolor"><option value="abs" ${v.mapColor !== "rel" ? "selected" : ""}>${t("k.color_abs")}</option>
+          <option value="rel" ${v.mapColor === "rel" ? "selected" : ""}>${t("k.color_rel")}</option></select>
+        <label class="hint">${t("k.min")} <input type="number" id="kmin" min="0" step="any" inputmode="decimal" style="width:90px" value="${esc(v.mapMin ?? "")}"></label></div>`;
+      const kb = bar.querySelector("#kback"); if (kb) kb.addEventListener("click", () => this._closeTrack());
+      bar.querySelectorAll("[data-kr]").forEach((b) => b.addEventListener("click", () => { v.mapRange = b.dataset.kr; this._mapFit = true; this._gridKey = null; this._render(); }));
+      bar.querySelector("#kcolor").addEventListener("change", (e) => { v.mapColor = e.target.value; this._kDraw(false); });
+      bar.querySelector("#kmin").addEventListener("change", (e) => { const x = Number(String(e.target.value).replace(",", ".")); v.mapMin = e.target.value && x > 0 ? x : null; this._kDraw(false); });
+      this._kDays(body.querySelector("#kdays"));
+      this._kSide(body.querySelector("#kside"));
+      this._kImport(body.querySelector("#kimport"));
+    }
+
+    _clsBar(cls) {
+      const tot = (cls || []).reduce((a, b) => a + b, 0);
+      if (!tot) return "";
+      return `<div class="cls">${cls.map((x, i) => x > 0 ? `<span style="width:${x / tot * 100}%;background:${KCOL[i]}" title="${hms(x)}"></span>` : "").join("")}</div>`;
+    }
+
+    _kLegendHtml() {
+      if (this._view.mapColor === "rel") {
+        const edges = [0, ...KREL];
+        return edges.map((e, i) => `<span><i style="background:${KCOL[i]}"></i>${i < KREL.length ? `${nf(e, 1)}–${nf(edges[i + 1], 1)}` : `≥ ${nf(e, 0)}`}</span>`).join("") + `<span>${t("k.legend_rel")}</span>`;
+      }
+      const cl = (this._trk || {}).classes || [0.1, 0.2, 0.5, 1, 5], edges = [0, ...cl];
+      return edges.map((e, i) => `<span><i style="background:${KCOL[i]}"></i>${i < cl.length ? `${nf(e, e < 1 && e > 0 ? 1 : 0)}–${nf(edges[i + 1], edges[i + 1] < 1 ? 1 : 0)}` : `≥ ${nf(e, 0)}`}</span>`).join("") + "<span>µSv/h</span>";
+    }
+
+    _kDays(el) {
+      const tr = this._kTracks();
+      if (!tr.length) { el.innerHTML = `<h3>${t("k.days")}</h3><div class="empty">${t("k.none")}</div>`; return; }
+      const days = {};
+      for (const x of tr) (days[x.day] = days[x.day] || []).push(x);
+      const keys = Object.keys(days).sort().reverse();
+      const tot = [0, 0, 0, 0, 0, 0];
+      tr.forEach((x) => (x.classes || []).forEach((c, i) => { tot[i] += c; }));
+      const open = this._view.kday;
+      el.innerHTML = `<h3>${t("k.days")} <span class="sub">${t("k.in_period", { n: nf(tr.length, 0) })}</span></h3>
+        <div class="hint">${t("k.intensity")}</div>${this._clsBar(tot)}<div class="legend">${this._kLegendAbs()}</div>
+        ${keys.map((d) => {
+          const xs = days[d], km = xs.reduce((a, x) => a + (x.km || 0), 0), dose = xs.reduce((a, x) => a + (x.dose_usv || 0), 0);
+          const mx = Math.max(...xs.map((x) => x.dose_max || 0)), dur = xs.reduce((a, x) => a + (x.duration_s || 0), 0);
+          const dt = new Date(d + "T12:00:00").toLocaleDateString(LOC(), { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric" });
+          return `<div class="day"><div class="dh" data-kday="${esc(d)}"><b>${esc(dt)}</b><span class="hint">${nf(xs.length, 0)} ${t(xs.length === 1 ? "k.track" : "k.tracks")} · ${nf(km, 1)} km · ${hms(dur)} · ${t("k.max")} ${nf(mx, 3)} µSv/h · ${nf(dose, 2)} µSv</span></div>
+            ${this._clsBar(xs.reduce((acc, x) => acc.map((a, i) => a + ((x.classes || [])[i] || 0)), [0, 0, 0, 0, 0, 0]))}
+            ${open === d || keys.length === 1 ? xs.map((x) => `<div class="trk ${x.id === this._trkSel ? "sel" : ""}" data-ktrk="${esc(x.id)}">
+              <span><b>${esc(x.name || "")}</b>${x.flight ? ` <span class="tag">${t("k.flight")}</span>` : ""}<br><span class="hint">${new Date(x.start * 1000).toLocaleTimeString(LOC(), { hour: "2-digit", minute: "2-digit" })} · ${nf(x.km, 2)} km · ${hms(x.duration_s)}</span></span>
+              <span class="hint" style="text-align:right">${t("k.max")} <b style="color:var(--tx)">${nf(x.dose_max, 3)}</b> µSv/h<br>${x.hotspots ? `${nf(x.hotspots, 0)} ${t("k.hotspots")}` : ""}</span></div>`).join("") : ""}</div>`;
+        }).join("")}`;
+      el.querySelectorAll("[data-kday]").forEach((h) => h.addEventListener("click", () => { this._view.kday = this._view.kday === h.dataset.kday ? null : h.dataset.kday; this._kDays(el); }));
+      el.querySelectorAll("[data-ktrk]").forEach((r) => r.addEventListener("click", () => this._openTrack(r.dataset.ktrk)));
+    }
+
+    _kLegendAbs() {
+      const cl = (this._trk || {}).classes || [0.1, 0.2, 0.5, 1, 5], edges = [0, ...cl];
+      return edges.map((e, i) => `<span><i style="background:${KCOL[i]}"></i>${i < cl.length ? `< ${nf(edges[i + 1], edges[i + 1] < 1 ? 1 : 0)}` : `≥ ${nf(e, 0)}`}</span>`).join("") + "<span>µSv/h</span>";
+    }
+
+    _kHotList(hs, bg) {
+      if (!hs || !hs.length) return `<p class="note">${t("k.hot_none")}</p>`;
+      return `<table>${hs.map((h, i) => `<tr><td><span style="color:${this._kColor(h.mean, bg)}">●</span> ${t("k.hot_line", { v: nf(h.mean, 3), r: nf(h.ratio, 1) })}
+        <br><span class="hint">${t("k.max")} ${nf(h.max, 3)} µSv/h · ${nf(h.points, 0)} ${t("k.points")}</span></td>
+        <td class="r"><button class="btn sm" data-khot="${i}">${t("k.show")}</button></td></tr>`).join("")}</table>`;
+    }
+
+    _kSide(el) {
+      const d = this._trkData;
+      if (!d) {
+        const g = this._grid;
+        el.innerHTML = `<h3>${t("k.hotspots")}</h3>${g ? this._kHotList(g.hotspots, g.background) + `<p class="note">${t("k.grid_note", { m: nf(g.size_m, 0) })}</p>` : `<div class="empty">${t("k.loading")}</div>`}`;
+        el.querySelectorAll("[data-khot]").forEach((b) => b.addEventListener("click", () => { const h = g.hotspots[+b.dataset.khot]; this._kFly(h); }));
+        return;
+      }
+      const s = d.summary || {}, r = s.removed || {};
+      el.innerHTML = `<div class="bar"><h3 style="margin:0">${esc(d.name || "")}</h3>${s.flight ? `<span class="tag">${t("k.flight")}</span>` : ""}<span class="sp"></span>
+          <button class="btn sm warn" id="kdel">${t("btn.delete")}</button></div>
+        <div class="hint">${s.start ? when(new Date(s.start * 1000).toISOString()) : ""}</div>
+        <div class="kv" style="margin-top:8px"><div><div class="k">${t("k.km")}</div><div class="v">${nf(s.km, 2)} km</div></div>
+          <div><div class="k">${t("k.dur")}</div><div class="v">${hms(s.duration_s)}</div></div>
+          <div><div class="k">${t("k.mean")}</div><div class="v">${nf(s.dose_mean, 3)} µSv/h</div></div>
+          <div><div class="k">${t("k.max")}</div><div class="v">${nf(s.dose_max, 3)} µSv/h</div></div>
+          <div><div class="k">${t("k.dose")}</div><div class="v">${nf(s.dose_usv, 3)} µSv</div></div>
+          <div><div class="k">${t("k.speed")}</div><div class="v">${s.speed_kmh != null ? nf(s.speed_kmh, 1) + " km/h" : "–"}</div></div></div>
+        ${this._clsBar(s.classes)}
+        <h3 style="margin-top:12px">${t("k.chart")}</h3><canvas id="kchart"></canvas><div class="readout" id="kread"></div>
+        <p class="note">${t("k.removed", { g: nf(r.gps || 0, 0), s: nf(r.stuck || 0, 0) })} · ${s.lag_found ? t("k.lag", { s: nf(s.lag_s, 0) }) : t("k.lag_none")}</p>
+        <h3 style="margin-top:12px">${t("k.hotspots")}</h3>${this._kHotList(s.hotspots, s.background)}`;
+      el.querySelectorAll("[data-khot]").forEach((b) => b.addEventListener("click", () => this._kFly(s.hotspots[+b.dataset.khot])));
+      el.querySelector("#kdel").addEventListener("click", async () => {
+        if (!confirm(t("k.delete_confirm", { name: quote(d.name || "") }))) return;
+        try { await this._msg("track_delete", { track_id: d.id }); this._trkSel = null; this._trkData = null; await this._loadTracks(); this._gridKey = null; this._render(); }
+        catch (e) { this._toast(`<span class="err">${esc(e.message)}</span>`); }
+      });
+      const pts = d.points || [], cv = el.querySelector("#kchart");
+      if (cv && pts.length > 1) {
+        const t0 = pts[0][0] * 1000, t1 = pts[pts.length - 1][0] * 1000;
+        drawSeries(cv, pts.map((p) => [p[0] * 1000, p[3]]), { t0, t1, color: C.spec, height: 150, ref: s.background });
+        const pick = (ev) => {
+          const rc = cv.getBoundingClientRect(), x = (ev.touches ? ev.touches[0].clientX : ev.clientX) - rc.left;
+          const tt = (t0 + Math.max(0, Math.min(1, (x - 54) / Math.max(1, rc.width - 64))) * (t1 - t0)) / 1000;
+          let lo = 0, hi = pts.length - 1;
+          while (hi - lo > 1) { const m = (lo + hi) >> 1; if (pts[m][0] < tt) lo = m; else hi = m; }
+          const p = Math.abs(pts[lo][0] - tt) < Math.abs(pts[hi][0] - tt) ? pts[lo] : pts[hi];
+          const rd = el.querySelector("#kread"); if (rd) rd.textContent = t("k.popup_pt", { v: nf(p[3], 3), t: new Date(p[0] * 1000).toLocaleTimeString(LOC()) });
+          this._kCursor(p);
+        };
+        cv.addEventListener("pointermove", pick); cv.addEventListener("pointerdown", pick);
+      }
+    }
+
+    _kCursor(p) {
+      const L = this._L, map = this._mapObj; if (!L || !map) return;
+      if (!this._cursor) this._cursor = L.circleMarker([p[1], p[2]], { radius: 8, color: "#fff", weight: 3, fill: false }).addTo(map);
+      else this._cursor.setLatLng([p[1], p[2]]);
+      if (!map.getBounds().contains([p[1], p[2]])) map.panTo([p[1], p[2]]);
+    }
+
+    _kFly(h) {
+      if (!h || !this._mapObj) return;
+      this._mapObj.flyTo([h.lat, h.lon], Math.max(this._mapObj.getZoom(), 17));
+      const m = this.shadowRoot.getElementById("kmap"); if (m && m.scrollIntoView) m.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+
+    _kImport(el) {
+      const wh = (this._trk || {}).webhook || {};
+      const url = wh.external || wh.internal || (wh.path ? location.origin + wh.path : "");
+      el.innerHTML = `<h3>${t("k.import_title")}</h3>
+        <div class="bar"><button class="btn" id="kpick">${t("k.import_pick")}</button><input type="file" id="kfile" multiple hidden accept=".rctrk,.gpx,.json,.zip,.csv,.xml"><span id="kupres"></span></div>
+        ${url ? `<div class="hint" style="margin-top:8px">${t("k.hook")}</div><div class="url" id="kurl">${esc(url)}</div>
+          <div class="bar" style="margin-top:8px"><button class="btn" id="kcopy">${t("k.hook_copy")}</button><button class="btn" id="krenew">${t("k.hook_renew")}</button></div>
+          <p class="note">${wh.external ? t("k.hook_ext") : t("k.hook_int")} ${t("k.hook_secret")}</p>` : ""}
+        <details class="steps"><summary>${t("k.ios_title")}</summary>${t("k.ios_steps")}</details>
+        <details class="steps"><summary>${t("k.android_title")}</summary>${t("k.android_steps")}</details>
+        <p class="note">${t("k.privacy")}</p>`;
+      const inp = el.querySelector("#kfile");
+      el.querySelector("#kpick").addEventListener("click", () => inp.click());
+      inp.addEventListener("change", () => this._kUpload([...inp.files], el.querySelector("#kupres")));
+      const cp = el.querySelector("#kcopy");
+      if (cp) cp.addEventListener("click", async () => {
+        try { await navigator.clipboard.writeText(url); }
+        catch (e) {
+          const ta = document.createElement("textarea"); ta.value = url; document.body.appendChild(ta); ta.select();
+          try { document.execCommand("copy"); } finally { ta.remove(); }
+        }
+        this._toast(t("k.hook_copied"));
+      });
+      const rn = el.querySelector("#krenew");
+      if (rn) rn.addEventListener("click", async () => {
+        if (!confirm(t("k.hook_renew_confirm"))) return;
+        try { const w = await this._msg("webhook_renew"); this._trk.webhook = w; this._kImport(el); }
+        catch (e) { this._toast(`<span class="err">${esc(e.message)}</span>`); }
+      });
+    }
+
+    async _kUpload(files, el) {
+      if (!files.length) return;
+      el.textContent = files.length === 1 ? t("i.uploading_one") : t("i.uploading", { n: nf(files.length, 0) });
+      const fd = new FormData();
+      for (const f of files) fd.append("file", f, f.name);
+      try {
+        let url = `/api/${D}/import?lang=${LANG}`;
+        if (this._cfg && this._cfg.entry_id) url += `&entry_id=${encodeURIComponent(this._cfg.entry_id)}`;
+        const r = await this._hass.fetchWithAuth(url, { method: "POST", body: fd });
+        const j = await r.json();
+        if (!r.ok) throw new Error(j.message || r.statusText);
+        el.innerHTML = j.results.map((x) => x.error ? `<span class="err">${esc(x.name)}: ${esc(tx(x.error))}</span>` : `✓ ${esc(x.name)}`).join(" · ");
+        await this._loadTracks(); this._gridKey = null;
+        const tid = (j.results.find((x) => (x.tracks || []).length) || {}).tracks;
+        if (tid) await this._openTrack(tid[0]); else this._render();
+      } catch (e) { el.innerHTML = `<span class="err">${t("i.upload_failed", { err: esc(e.message) })}</span>`; }
+    }
+
+    async _kInit() {
+      let L;
+      try { L = await loadLeaflet(); }
+      catch (e) { const m = this.shadowRoot.getElementById("kmap"); if (m) m.innerHTML = `<div class="empty">${t("k.map_failed", { err: esc(e.message) })}</div>`; return; }
+      const el = this.shadowRoot.getElementById("kmap");
+      if (!el || this._mapObj) return;
+      const map = L.map(el, { preferCanvas: true, worldCopyJump: true });
+      const osm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' });
+      const dark = L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", { maxZoom: 20, subdomains: "abcd",
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>' });
+      (this._view.mapLayer === "dark" ? dark : osm).addTo(map);
+      L.control.layers({ [t("k.layer_osm")]: osm, [t("k.layer_dark")]: dark }, null, { position: "topright" }).addTo(map);
+      map.on("baselayerchange", (e) => { this._view.mapLayer = e.layer === dark ? "dark" : "osm"; });
+      this._L = L; this._mapObj = map; this._cursor = null;
+      this._kLayer = L.layerGroup().addTo(map);
+      map.on("zoomend", () => { if (!this._trkData) this._kDraw(false); });
+      map.on("moveend", () => { this._view.mapCenter = map.getCenter(); this._view.mapZoom = map.getZoom(); });
+      if (this._view.mapCenter && !this._mapFit) map.setView(this._view.mapCenter, this._view.mapZoom);
+      else this._mapFit = true;
+      if (!this._kFitBounds()) map.setView([this._hass.config.latitude || 51, this._hass.config.longitude || 10], 6);
+      setTimeout(() => map.invalidateSize(), 60);
+      this._kDraw(false);
+    }
+
+    _kFitBounds() {
+      const map = this._mapObj; if (!map) return false;
+      if (!this._mapFit) return true;
+      let bb = null;
+      if (this._trkData) bb = (this._trkData.summary || {}).bbox;
+      else for (const x of this._kTracks()) if (x.bbox) bb = bb ? [Math.min(bb[0], x.bbox[0]), Math.min(bb[1], x.bbox[1]), Math.max(bb[2], x.bbox[2]), Math.max(bb[3], x.bbox[3])] : x.bbox.slice();
+      if (!bb) return false;
+      this._mapFit = false;
+      map.fitBounds([[bb[0], bb[1]], [bb[2], bb[3]]], { padding: [24, 24], maxZoom: 17 });
+      return true;
+    }
+
+    async _kDraw(_force) {
+      const map = this._mapObj, L = this._L; if (!map || !L) return;
+      this._kFitBounds();
+      const lg = this.shadowRoot.getElementById("klegend"), note = this.shadowRoot.getElementById("knote");
+      if (lg) lg.innerHTML = this._kLegendHtml();
+      const minV = this._view.mapMin || 0;
+      if (this._trkData) {
+        const d = this._trkData, s = d.summary || {}, pts = d.points || [], bg = s.background;
+        const sig = `t|${d.id}|${pts.length}|${this._view.mapColor}|${minV}`;
+        if (this._drawSig === sig) return;
+        this._drawSig = sig;
+        this._kLayer.clearLayers(); this._cursor = null;
+        L.polyline(pts.map((p) => [p[1], p[2]]), { color: "#8b9aa6", weight: 2, opacity: 0.5, interactive: false }).addTo(this._kLayer);
+        for (const p of pts) {
+          const faint = minV && p[3] < minV;
+          L.circleMarker([p[1], p[2]], { radius: faint ? 2 : 4, stroke: false, fillColor: faint ? "#8b9aa6" : this._kColor(p[3], bg), fillOpacity: faint ? 0.35 : 0.9 })
+            .bindPopup(() => esc(t("k.popup_pt", { v: nf(p[3], 3), t: new Date(p[0] * 1000).toLocaleString(LOC()) }))).addTo(this._kLayer);
+        }
+        for (const h of s.hotspots || []) L.circleMarker([h.lat, h.lon], { radius: 12, color: "#ff453a", weight: 3, fill: false })
+          .bindPopup(esc(t("k.hot_line", { v: nf(h.mean, 3), r: nf(h.ratio, 1) }))).addTo(this._kLayer);
+        if (note) note.textContent = t("k.track_note");
+        return;
+      }
+      const z = map.getZoom(), level = z >= 16 ? 0 : z >= 14 ? 1 : z >= 11 ? 2 : 3;
+      const [a, b] = this._kRange();
+      const key = `${this._view.mapRange || "30d"}|${level}|${((this._trk || {}).tracks || []).length}`;
+      if (this._gridKey !== key) {
+        this._gridKey = key;
+        try { this._grid = await this._msg("track_grid", { start: a, end: b, level }); }
+        catch (e) { this._grid = { cells: [], hotspots: [], size_m: 0, error: e.message }; }
+        if (this._gridKey !== key || !this._mapObj) return;
+        const side = this.shadowRoot.getElementById("kside"); if (side && !this._trkData) this._kSide(side);
+      }
+      const g = this._grid || { cells: [] };
+      const sig = `g|${this._gridKey}|${g.cells.length}|${this._view.mapColor}|${minV}`;
+      if (this._drawSig === sig) return;
+      this._drawSig = sig;
+      this._kLayer.clearLayers(); this._cursor = null;
+      for (const c of g.cells) {
+        const faint = minV && c[4] < minV;
+        L.rectangle([[c[0], c[1]], [c[2], c[3]]], { stroke: false, fillColor: faint ? "#8b9aa6" : this._kColor(c[4], g.background), fillOpacity: faint ? 0.2 : 0.75 })
+          .bindPopup(() => esc(t("k.popup", { v: nf(c[4], 3), max: nf(c[5], 3), n: nf(c[6], 0) }))).addTo(this._kLayer);
+      }
+      for (const h of g.hotspots || []) L.circleMarker([h.lat, h.lon], { radius: 12, color: "#ff453a", weight: 3, fill: false })
+        .bindPopup(esc(t("k.hot_line", { v: nf(h.mean, 3), r: nf(h.ratio, 1) }))).addTo(this._kLayer);
+      if (note) note.textContent = g.size_m ? t("k.grid_note", { m: nf(g.size_m, 0) }) : "";
     }
 
     _tImporte(body) {
@@ -1561,6 +2288,7 @@
             <div><div class="k">${t("i.mean")}</div><div class="v">${nf(s.dose_mean, 3)} µSv/h</div></div>
             <div><div class="k">${t("i.max")}</div><div class="v">${nf(s.dose_max, 3)} µSv/h</div></div></div>
             <canvas id="trk${i}" style="margin-top:10px"></canvas>
+            ${(im.tracks || []).length ? `<div class="bar" style="margin-top:8px"><button class="btn" data-openmap="${esc(im.tracks[Math.min(im.items.slice(0, i).filter((x) => x.kind === "track").length, im.tracks.length - 1)])}">${t("k.open_map")}</button></div>` : ""}
             ${s.dose_max_at ? `<p class="note">${t("i.map_note", { t: esc(when(s.dose_max_at.t)),
               link: `style="color:var(--blue)" target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat=${s.dose_max_at.lat}&mlon=${s.dose_max_at.lon}#map=17/${s.dose_max_at.lat}/${s.dose_max_at.lon}"` })}</p>` : ""}`;
         } else {
@@ -1587,6 +2315,7 @@
         const i = +b.dataset.cmpi, it = im.items[i];
         this._compareIn(`i:${im.id}:${i}`, tx(im.name) + (it.name ? ` – ${it.name}` : ""), { source: "import", ref_id: im.id, item: i, part: "spectrum" });
       }));
+      el.querySelectorAll("[data-openmap]").forEach((b) => b.addEventListener("click", () => this._openTrack(b.dataset.openmap, true)));
       el.querySelector("#iclose").addEventListener("click", () => { this._imp = null; this._render(); });
       el.querySelector("#idel").addEventListener("click", async () => {
         if (!confirm(t("i.confirm_delete", { name: tx(im.name) }))) return;

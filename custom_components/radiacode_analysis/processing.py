@@ -92,7 +92,9 @@ def analyze_import(db, filename: str, data: bytes, calibrations: dict, own: dict
             dist = sum(haversine(a, b) for a, b in zip(pts, pts[1:]))
             mx = max(pts, key=lambda p: p.get("dose") or 0) if doses else None
             rec.update({"points": [{"t": p.get("t"), "lat": round(p["lat"], 6), "lon": round(p["lon"], 6),
-                                    "dose": _round(p.get("dose"), 4), "cps": _round(p.get("cps"), 2)} for p in pts],
+                                    "dose": _round(p.get("dose"), 4), "cps": _round(p.get("cps"), 2),
+                                    "acc": _round(p["acc"], 1) if isinstance(p.get("acc"), (int, float)) else None}
+                                   for p in pts],
                         "stats": {"points": len(pts), "distance_m": round(dist),
                                   "dose_max": _round(max(doses), 4) if doses else None,
                                   "dose_mean": _round(sum(doses) / len(doses), 4) if doses else None,
