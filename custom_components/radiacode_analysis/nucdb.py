@@ -183,10 +183,13 @@ class NuclideDB:
                            "child_half_life": _hl(self.half_life(child)) if child else None})
         own = sorted(self.own_lines(sym).items(), key=lambda x: -x[1])[:40]
         chain = sorted(self.chain_lines(sym).items(), key=lambda x: -x[1])[:40]
+        prac = self.practical_lines(sym)
+        prac = sorted(prac.items(), key=lambda x: -x[1])[:40] if set(prac) - set(self.own_lines(sym)) else []
         lib = next((dict(k=k, **v) for k, v in self.library.items() if v.get("parent") == sym and not v.get("stop")), None)
         return {"symbol": sym, "name": self.pretty(sym), "Z": n[0], "A": n[1], "isomer": n[2],
                 "half_life": _hl(self.half_life(sym)), "stable": self.half_life(sym) == math.inf, "decays": decays,
                 "positrons": self.annihilation.get(sym, 0.0) / 2,
                 "lines": [{"energy": e, "intensity": i} for e, i in own],
                 "chain_lines": [{"energy": e, "intensity": i} for e, i in chain],
+                "practical_lines": [{"energy": e, "intensity": i} for e, i in prac],
                 "library": lib, "source": self.source, "wiki": self.wiki.get(sym)}

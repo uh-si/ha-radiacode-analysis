@@ -130,3 +130,7 @@ def test_wiki_list_and_detail():
     assert keys["U238"][:2] == [63.3, 92.4] and not any(abs(e - 609.3) < 1 for e in keys["U238"])
     assert keys["U234"] == [] and keys["Th230"] == []
     assert keys["Ra226"][0] == 609.3 and keys["Th232"][:2] == [238.6, 2614.5]
+    cs = db.detail("Cs137")
+    assert cs["practical_lines"][0]["energy"] == 661.66 and cs["practical_lines"][0]["intensity"] > 0.8
+    assert db.detail("Am241")["practical_lines"] == []
+    assert not any(abs(x["energy"] - 609.3) < 1 for x in db.detail("U238")["practical_lines"])

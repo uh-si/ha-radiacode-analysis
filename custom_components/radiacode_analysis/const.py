@@ -3,7 +3,7 @@ from __future__ import annotations
 DOMAIN = "radiacode_analysis"
 NAME = "Radiacode Analysis"
 NAME_DE = "Radiacode Analyse"
-VERSION = "2.2.0"
+VERSION = "2.2.1"
 
 CONF_ADDRESS = "address"
 CONF_NAME = "name"

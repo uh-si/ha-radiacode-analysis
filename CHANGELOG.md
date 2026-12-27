@@ -1,5 +1,25 @@
 # Changelog / Änderungsprotokoll
 
+## 2.2.1 – 27.12.2026
+
+### Verbessert
+
+- **Lexikon:** Linientabelle und Diagramm enthalten bei Nukliden mit kurzlebigen Töchtern deren Linien, so wie sie im Spektrum erscheinen – zum Beispiel 662 keV von Barium-137m bei Cäsium-137. Die Linien mit allen Folgeprodukten im Gleichgewicht lassen sich wie bisher aufklappen.
+
+### Behoben
+
+- Beim Öffnen eines Steckbriefs, eines Imports oder einer Messung verschwand die Überschrift unter der oberen Menüleiste von Home Assistant.
+
+### English
+
+#### Improved
+
+- **Encyclopedia:** for nuclides with short-lived daughters, the line table and chart include their lines as they appear in the spectrum – for example 662 keV from barium-137m for caesium-137. The lines including all progeny in equilibrium can still be expanded.
+
+#### Fixed
+
+- When opening an entry, an import or a measurement, its heading disappeared under the Home Assistant top bar.
+
 ## 2.2.0 – 27.12.2026
 
 ### Neu

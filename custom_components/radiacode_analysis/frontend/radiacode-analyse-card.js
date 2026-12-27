@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  const VERSION = "2.2.0";
+  const VERSION = "2.2.1";
   const TAG = "radiacode-analyse-card";
   if (customElements.get(TAG)) return;
   const D = "radiacode_analysis";
@@ -108,6 +108,7 @@
       "db.detail_sub": "Z = {z}, A = {a} · Halbwertszeit {hl}", "db.positrons": " · Positronen {x} % je Zerfall",
       "db.in_list": "In der Suchliste als {name} ({group}): {src}", "db.decay": "Zerfall", "db.mode": "Art", "db.daughter": "Tochter",
       "db.branch": "Anteil", "db.daughter_hl": "Halbwertszeit der Tochter", "db.lines": "Gamma- und Röntgenlinien des Nuklids",
+      "db.lines_short": "Gamma- und Röntgenlinien mit kurzlebigen Folgeprodukten",
       "db.per_decay": "je Zerfall", "db.chain": "Linien mit Folgeprodukten im Gleichgewicht ({n})", "db.per_parent": "je Zerfall der Mutter",
       "db.source": "Quelle: {src}",
       "dev.device": "Gerät", "dev.sound": "Ton", "dev.vibration": "Vibration", "dev.display": "Anzeige", "dev.backlight": "Beleuchtung",
@@ -381,6 +382,7 @@
       "db.detail_sub": "Z = {z}, A = {a} · half-life {hl}", "db.positrons": " · positrons {x} % per decay",
       "db.in_list": "In the search list as {name} ({group}): {src}", "db.decay": "Decay", "db.mode": "Mode", "db.daughter": "Daughter",
       "db.branch": "Branching", "db.daughter_hl": "Half-life of the daughter", "db.lines": "Gamma and X-ray lines of the nuclide",
+      "db.lines_short": "Gamma and X-ray lines including short-lived progeny",
       "db.per_decay": "per decay", "db.chain": "Lines including progeny in equilibrium ({n})", "db.per_parent": "per decay of the parent",
       "db.source": "Source: {src}",
       "dev.device": "Device", "dev.sound": "Sound", "dev.vibration": "Vibration", "dev.display": "Display", "dev.backlight": "Backlight",
@@ -994,6 +996,8 @@
   .wiki p{margin:0}
   .wiki ul{margin:4px 0 0;padding-left:18px;font-size:13px}
   .wiki a{color:var(--blue);overflow-wrap:anywhere}
+  :host{scroll-margin-top:calc(var(--header-height, 56px) + env(safe-area-inset-top, 0px))}
+  #mdetail,#idetail,#dbdetail{scroll-margin-top:calc(var(--header-height, 56px) + env(safe-area-inset-top, 0px) + 8px)}
   .lexlink{display:inline-block;background:none;border:0;padding:6px 0 2px;color:var(--blue);font-size:13.5px;text-align:left}
   .lib button small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
   .map{position:relative;z-index:0;isolation:isolate;height:460px;border-radius:8px;overflow:hidden;background:#0f1418;border:1px solid var(--line)}
@@ -2489,7 +2493,7 @@
 
     _renderDbItem(el) {
       const d = this._dbItem; if (!el || !d) return;
-      const lines = d.lines || [], chain = d.chain_lines || [];
+      const prac = d.practical_lines || [], chain = d.chain_lines || [], lines = prac.length ? prac : d.lines || [];
       el.innerHTML = `<div class="p" style="margin-top:12px"><div class="bar"><h3 style="margin:0">${esc(d.wiki ? lexHead(lexTitle(d.wiki), d.name) : d.name)}</h3>
           <span class="sub">${t("db.detail_sub", { z: d.Z, a: d.A, hl: halfLife(d.half_life) })}${d.positrons ? t("db.positrons", { x: pctN(d.positrons) }) : ""}</span>
           <span class="sp"></span><button class="btn" id="dbclose">${t("btn.close")}</button></div>
@@ -2498,9 +2502,9 @@
         <div class="grid g2"><div><h3>${t("db.decay")}</h3><table><tr><th>${t("db.mode")}</th><th>${t("db.daughter")}</th><th class="r">${t("db.branch")}</th><th>${t("db.daughter_hl")}</th></tr>
           ${(d.decays || []).map((x) => `<tr ${x.child ? `class="click" data-sym="${esc(x.child)}"` : ""}><td>${esc(DECAY(x.mode))}</td><td>${esc(x.child_name || "–")}</td>
             <td class="r">${x.branch < 1e-5 ? "< " + nf(0.001, 3) : nf(x.branch * 100, x.branch < 0.01 ? 3 : 1)} %</td><td>${x.child ? halfLife(x.child_half_life) : ""}</td></tr>`).join("")}</table></div>
-        <div><h3>${t("db.lines")}</h3><canvas id="dbl"></canvas>
-          <table><tr><th class="r">keV</th><th class="r">${t("db.per_decay")}</th></tr>${lines.slice(0, 15).map((l) => `<tr><td class="r">${nf(l.energy, 2)}</td><td class="r">${pctN(l.intensity)} %</td></tr>`).join("")}</table></div></div>
-        ${chain.length > lines.length ? `<details><summary>${t("db.chain", { n: nf(chain.length, 0) })}</summary><table><tr><th class="r">keV</th><th class="r">${t("db.per_parent")}</th></tr>
+        <div><h3>${t(prac.length ? "db.lines_short" : "db.lines")}</h3><canvas id="dbl"></canvas>
+          <table><tr><th class="r">keV</th><th class="r">${t(prac.length ? "db.per_parent" : "db.per_decay")}</th></tr>${lines.slice(0, 15).map((l) => `<tr><td class="r">${nf(l.energy, 2)}</td><td class="r">${pctN(l.intensity)} %</td></tr>`).join("")}</table></div></div>
+        ${chain.some((c) => !lines.some((l) => l.energy === c.energy)) ? `<details><summary>${t("db.chain", { n: nf(chain.length, 0) })}</summary><table><tr><th class="r">keV</th><th class="r">${t("db.per_parent")}</th></tr>
           ${chain.slice(0, 40).map((l) => `<tr><td class="r">${nf(l.energy, 2)}</td><td class="r">${pctN(l.intensity)} %</td></tr>`).join("")}</table></details>` : ""}
         <p class="note">${t("db.source", { src: esc(tx(d.source)) })}</p></div>`;
       el.querySelector("#dbclose").addEventListener("click", () => { this._dbItem = null; this._render(); });
