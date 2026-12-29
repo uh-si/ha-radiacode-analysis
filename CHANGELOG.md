@@ -1,5 +1,17 @@
 # Changelog / Änderungsprotokoll
 
+## 2.2.4 – 29.12.2026
+
+### Verbessert
+
+- Die Suche im Lexikon („In allen Nukliden suchen“, auch nach Energie) und das Nachschlagen von Linien beim Antippen im Spektrum-Labor laufen jetzt im Hintergrund, wie schon die Nukliddetails. Auf langsamer Hardware wie einem Raspberry Pi gibt es dabei keine kurzen Hänger von Home Assistant mehr (Hinweis aus der Marketplace-Prüfung).
+
+### English
+
+#### Improved
+
+- The encyclopedia search (“Search all nuclides”, also by energy) and the line lookup when tapping the spectrum lab now run in the background, like the nuclide details already did. On slower hardware such as a Raspberry Pi this no longer causes short stalls in Home Assistant (feedback from the Marketplace review).
+
 ## 2.2.3 – 29.12.2026
 
 ### Behoben

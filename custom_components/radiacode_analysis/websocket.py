@@ -94,18 +94,23 @@ def async_register(hass: HomeAssistant) -> None:
         e = float(msg["energy"])
         win = float(msg.get("window") or max(3.0, float(m.analyzer.fwhm(e)) * 0.6))
         min_hl = float(msg.get("min_half_life", 3600))
-        known = _library_members(m.db)
-        lines = [x for x in m.db.lookup(e, win, float(msg.get("min_intensity", 0.005)), 0.0, limit=100000)
-                 if x["symbol"] in known or x["half_life"] is None or x["half_life"] >= min_hl]
-        for x in lines:
-            lib = known.get(x["symbol"])
-            x["library"] = lib[1] if lib else None
-            x["library_key"] = lib[0] if lib else None
-        lines.sort(key=lambda x: (x["library"] is None, -x["intensity"] * (1 - min(abs(x["energy"] - e) / win, 1) * 0.5)))
-        return {"energy": e, "window": win, "lines": lines[:80]}
+        min_int = float(msg.get("min_intensity", 0.005))
+
+        def run() -> dict:
+            known = _library_members(m.db)
+            lines = [x for x in m.db.lookup(e, win, min_int, 0.0, limit=100000)
+                     if x["symbol"] in known or x["half_life"] is None or x["half_life"] >= min_hl]
+            for x in lines:
+                lib = known.get(x["symbol"])
+                x["library"] = lib[1] if lib else None
+                x["library_key"] = lib[0] if lib else None
+            lines.sort(key=lambda x: (x["library"] is None, -x["intensity"] * (1 - min(abs(x["energy"] - e) / win, 1) * 0.5)))
+            return {"energy": e, "window": win, "lines": lines[:80]}
+        return await hass.async_add_executor_job(run)
 
     async def search(hass, msg):
-        return _mgr(hass, msg).db.search(msg["query"])[:100]
+        res = await hass.async_add_executor_job(_mgr(hass, msg).db.search, msg["query"])
+        return res[:100]
 
     async def detail(hass, msg):
         m = _mgr(hass, msg)

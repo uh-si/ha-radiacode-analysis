@@ -441,3 +441,56 @@ async def test_report_texts(hass):
     txt = pdf_text(report.build_report(ctx, "en"))
     assert enc("0.420 % (± 0.008 %)") in txt and enc("8,305 Bq") in txt, txt[-1500:]
     assert gzip is not None and io is not None
+
+
+async def test_database_commands_run_off_the_event_loop(hass, hass_ws_client):
+    from custom_components.radiacode_analysis.nucdb import NuclideDB
+    entry, mgr, feed = await setup(hass)
+    loop_thread, calls = threading.get_ident(), []
+
+    def spy(name):
+        orig = getattr(NuclideDB, name)
+
+        def inner(self, *a, **k):
+            calls.append((name, threading.get_ident() == loop_thread))
+            return orig(self, *a, **k)
+        return patch.object(NuclideDB, name, inner)
+    patchers = [spy(n) for n in ("lookup", "search", "detail", "wiki_list")]
+    for p in patchers:
+        p.start()
+    try:
+        ws = await hass_ws_client(hass)
+        await ws.send_json({"id": 1, "type": f"{DOMAIN}/lookup", "energy": 662})
+        m = await ws.receive_json()
+        assert m["success"] and m["result"]["lines"], m
+        top = m["result"]["lines"][0]
+        assert top["library_key"] and abs(top["energy"] - 661.66) < 3, top
+        await ws.send_json({"id": 2, "type": f"{DOMAIN}/nuclide_search", "query": "Cs-137"})
+        m = await ws.receive_json()
+        assert m["success"] and m["result"][0]["symbol"] == "Cs137", m
+        await ws.send_json({"id": 3, "type": f"{DOMAIN}/nuclide_search", "query": "1460,8"})
+        m = await ws.receive_json()
+        assert m["success"] and any(x["symbol"] == "K40" for x in m["result"]), m
+        await ws.send_json({"id": 4, "type": f"{DOMAIN}/nuclide_search", "query": "U"})
+        m = await ws.receive_json()
+        assert m["success"] and 0 < len(m["result"]) <= 100, m
+        await ws.send_json({"id": 5, "type": f"{DOMAIN}/nuclide_detail", "symbol": "Cs137"})
+        m = await ws.receive_json()
+        assert m["success"] and m["result"]["wiki"]["cat"] == "fallout", m
+        await ws.send_json({"id": 6, "type": f"{DOMAIN}/nuclide_detail", "symbol": "Xx999"})
+        m = await ws.receive_json()
+        assert not m["success"] and m["error"]["code"] == "failed", m
+        await ws.send_json({"id": 7, "type": f"{DOMAIN}/wiki_list"})
+        m = await ws.receive_json()
+        assert m["success"] and len(m["result"]) == 91, m
+        await ws.send_json({"id": 8, "type": f"{DOMAIN}/lookup", "energy": "abc"})
+        m = await ws.receive_json()
+        assert not m["success"], m
+    finally:
+        for p in patchers:
+            p.stop()
+    print("Aufrufe:", calls)
+    assert {n for n, _ in calls} == {"lookup", "search", "detail", "wiki_list"}
+    assert not any(on for _, on in calls), calls
+    await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
