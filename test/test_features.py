@@ -4,7 +4,9 @@ import io
 import os
 import re
 import shutil
+import threading
 import time
+from unittest.mock import patch
 import xml.etree.ElementTree as ET
 import zlib
 from datetime import datetime
@@ -342,6 +344,14 @@ async def test_detector_health(hass):
 
 async def test_folder_import_and_options(hass, tmp_path):
     folder = tmp_path / "radiacode"
+    loop_thread, on_loop = threading.get_ident(), []
+    orig = type(hass.config).is_allowed_path
+
+    def spy(self, path):
+        on_loop.append(threading.get_ident() == loop_thread)
+        return orig(self, path)
+    patcher = patch.object(type(hass.config), "is_allowed_path", spy)
+    patcher.start()
     entry, mgr, feed = await setup(hass)
     r = await hass.config_entries.options.async_init(entry.entry_id)
     assert r["type"] == "form"
@@ -389,6 +399,8 @@ async def test_folder_import_and_options(hass, tmp_path):
     assert "nicht freigegeben" in mgr.scan["error"]["de"]
     await hass.config_entries.async_unload(entry.entry_id)
     await hass.async_block_till_done()
+    patcher.stop()
+    assert on_loop and not any(on_loop), on_loop
 
 
 async def test_report_texts(hass):

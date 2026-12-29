@@ -167,7 +167,7 @@ class RadiacodeAnalysisOptions(OptionsFlow):
             snow = user_input.get(CONF_SNOW) or None
             folder = (user_input.get(CONF_IMPORT_FOLDER) or "").strip().rstrip("/") or None
             station = re.sub(r"\s", "", str(user_input.get(CONF_BFS_STATION) or ""))
-            if folder and (not folder.startswith("/") or not self.hass.config.is_allowed_path(folder)):
+            if folder and (not folder.startswith("/") or not await self.hass.async_add_executor_job(self.hass.config.is_allowed_path, folder)):
                 errors[CONF_IMPORT_FOLDER] = "folder_not_allowed"
             if station and not KENN.match(station):
                 errors[CONF_BFS_STATION] = "invalid_station"

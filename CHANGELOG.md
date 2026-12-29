@@ -1,5 +1,17 @@
 # Changelog / Änderungsprotokoll
 
+## 2.2.3 – 29.12.2026
+
+### Behoben
+
+- Die Prüfung, ob der Import-Ordner freigegeben ist, greift auf das Dateisystem zu und läuft jetzt im Hintergrund statt in der Ereignisschleife von Home Assistant – beim minütlichen Ordner-Import und beim Speichern der Optionen. Liegt der Ordner auf einem Netzlaufwerk oder einer langsamen Festplatte, kann er Home Assistant damit nicht mehr kurz blockieren (Hinweis aus der Marketplace-Prüfung).
+
+### English
+
+#### Fixed
+
+- The check whether the import folder is allowed accesses the file system and now runs in the background instead of on the Home Assistant event loop – both for the folder import every minute and when saving the options. A folder on a network share or a slow disk can no longer briefly block Home Assistant (feedback from the Marketplace review).
+
 ## 2.2.2 – 27.12.2026
 
 ### Behoben

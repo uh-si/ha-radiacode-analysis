@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  const VERSION = "2.2.2";
+  const VERSION = "2.2.3";
   const TAG = "radiacode-analyse-card";
   if (customElements.get(TAG)) return;
   const D = "radiacode_analysis";

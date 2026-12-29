@@ -1608,11 +1608,13 @@ class Manager:
             self._scanning = False
 
     async def _scan_folder_once(self, folder: str) -> None:
-        if not os.path.isabs(folder) or not self.hass.config.is_allowed_path(folder):
+        if not os.path.isabs(folder):
             self.scan["error"] = T("imp.folder_not_allowed", path=folder)
             return
 
-        def listing() -> list[tuple[str, int, float]]:
+        def listing() -> list[tuple[str, int, float]] | None:
+            if not self.hass.config.is_allowed_path(folder):
+                return None
             os.makedirs(folder, exist_ok=True)
             out = []
             for fn in sorted(os.listdir(folder)):
@@ -1629,6 +1631,9 @@ class Manager:
             files = await self.hass.async_add_executor_job(listing)
         except OSError as err:
             self.scan["error"] = T("imp.folder_error", err=str(err))
+            return
+        if files is None:
+            self.scan["error"] = T("imp.folder_not_allowed", path=folder)
             return
         self.scan.update(last=_iso(time.time()), error=None)
         seen = self.data.setdefault("auto_imports", {})
