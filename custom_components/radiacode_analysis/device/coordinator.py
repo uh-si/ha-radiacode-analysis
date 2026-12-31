@@ -12,6 +12,11 @@ from typing import Optional
 
 from bleak.backends.device import BLEDevice
 
+try:
+    from bluetooth_data_tools import monotonic_time_coarse
+except ImportError:
+    monotonic_time_coarse = time.monotonic
+
 from homeassistant.components import bluetooth
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
@@ -62,6 +67,12 @@ _SPECTRUM_FAILURE_LIMIT = 3
 _SPECTRUM_RECOVERY_MIN = 600.0
 _SPECTRUM_RECOVERY_STABLE = 60.0
 _PHASE_HISTORY_LIMIT = 20
+_ROAM_CHECK_INTERVAL = 60.0
+_ROAM_FRESH = 30.0
+_ROAM_MARGIN_DB = 10
+_ROAM_CONFIRMATIONS = 3
+_ROAM_MIN_CONNECTED = 300.0
+_ROAM_COOLDOWN = 900.0
 
 
 @dataclass
@@ -179,6 +190,12 @@ class RadiaCodeCoordinator(DataUpdateCoordinator[RadiaCodeCoordinatorData]):
         self._connection_count: int = 0
         self._connection_source: Optional[str] = None
         self._connection_rssi: Optional[int] = None
+        self._connected_at: Optional[float] = None
+        self._roam_next_check = 0.0
+        self._roam_candidate: Optional[str] = None
+        self._roam_hits = 0
+        self._roam_last: Optional[float] = None
+        self._roam_status: dict = {}
         self._maintenance_task: Optional[asyncio.Task] = None
         self._maintenance_phase: Optional[str] = None
         self._stopping = False
@@ -505,6 +522,11 @@ class RadiaCodeCoordinator(DataUpdateCoordinator[RadiaCodeCoordinatorData]):
             "bluetooth": {
                 "advertisement_source_at_connect": self._connection_source,
                 "advertisement_rssi_at_connect": self._connection_rssi,
+                "roaming": {
+                    **self._roam_status,
+                    "candidate_hits": self._roam_hits,
+                    "last_switch_age_seconds": self._age(self._roam_last),
+                },
             },
             "maintenance": {
                 "running": self._maintenance_task is not None
@@ -516,11 +538,39 @@ class RadiaCodeCoordinator(DataUpdateCoordinator[RadiaCodeCoordinatorData]):
             "recent_phases": list(self._phase_history),
         }
 
+    def _connection_via(self, source: str | None, scanner_name: str | None) -> str | None:
+        if not source:
+            return None
+        name = None
+        try:
+            reg = dr.async_get(self.hass)
+            device = None
+            for entry in self.hass.config_entries.async_entries(bluetooth.DOMAIN):
+                if source in (entry.data.get("source"), entry.unique_id):
+                    if device_id := entry.data.get("source_device_id"):
+                        device = reg.async_get(device_id)
+                    break
+            if device is None:
+                device = reg.async_get_device(connections={(dr.CONNECTION_BLUETOOTH, source)})
+            if device is not None:
+                name = device.name_by_user or device.name
+        except Exception:  # noqa: BLE001 - display name only
+            _LOGGER.debug("Bluetooth proxy name unavailable", exc_info=True)
+        name = name or scanner_name or source
+        suffix = f" ({source})"
+        if name.upper().endswith(suffix.upper()) and len(name) > len(suffix):
+            name = name[: -len(suffix)]
+        return name[:80]
+
     @property
     def bluetooth_connection_attributes(self) -> dict:
+        route = self._client.connection_route
         attrs = {
             "connection_count": self.connection_count,
-            **self._client.connection_route,
+            **route,
+            "active_connection_via": self._connection_via(
+                route.get("active_connection_source"), route.get("active_connection_source_name")
+            ),
         }
         if self.last_error is not None:
             attrs["last_error"] = self.last_error
@@ -602,6 +652,62 @@ class RadiaCodeCoordinator(DataUpdateCoordinator[RadiaCodeCoordinatorData]):
             phase, duration, error, self._client.is_connected,
         )
 
+    def _connection_paths(self) -> tuple[Optional[int], Optional[tuple[str, int]]]:
+        current = self._client.connection_route.get("active_connection_source")
+        now = monotonic_time_coarse()
+        cur_rssi, best = None, None
+        for dev in bluetooth.async_scanner_devices_by_address(self.hass, self._address, connectable=True):
+            scanner = dev.scanner
+            seen = scanner.discovered_device_timestamps.get(self._address)
+            if seen is None or now - seen > _ROAM_FRESH:
+                continue
+            rssi = dev.advertisement.rssi
+            if scanner.source == current:
+                cur_rssi = rssi
+                continue
+            allocations = scanner.get_allocations() if hasattr(scanner, "get_allocations") else None
+            if allocations is not None and allocations.free <= 0:
+                continue
+            if best is None or rssi > best[1]:
+                best = (scanner.source, rssi)
+        return cur_rssi, best
+
+    async def _maybe_roam(self) -> None:
+        now = time.monotonic()
+        if now < self._roam_next_check:
+            return
+        self._roam_next_check = now + _ROAM_CHECK_INTERVAL
+        if (
+            self._stopping or self._user_disconnected or not self._client.is_connected
+            or self._connected_at is None or now - self._connected_at < _ROAM_MIN_CONNECTED
+            or (self._roam_last is not None and now - self._roam_last < _ROAM_COOLDOWN)
+            or (self._maintenance_task is not None and not self._maintenance_task.done())
+        ):
+            self._roam_candidate, self._roam_hits = None, 0
+            return
+        try:
+            cur_rssi, best = self._connection_paths()
+        except Exception:  # noqa: BLE001 - roaming is optional
+            _LOGGER.debug("Bluetooth connection paths unavailable", exc_info=True)
+            return
+        self._roam_status = {"current_rssi": cur_rssi, "best_alternative": best[0] if best else None,
+                             "best_alternative_rssi": best[1] if best else None}
+        if cur_rssi is None or best is None or best[1] < cur_rssi + _ROAM_MARGIN_DB:
+            self._roam_candidate, self._roam_hits = None, 0
+            return
+        if best[0] != self._roam_candidate:
+            self._roam_candidate, self._roam_hits = best[0], 0
+        self._roam_hits += 1
+        if self._roam_hits < _ROAM_CONFIRMATIONS:
+            return
+        _LOGGER.info(
+            "Switching Bluetooth connection to a stronger path: %s dBm now, %s dBm via %s",
+            cur_rssi, best[1], best[0],
+        )
+        self._roam_last = now
+        self._roam_candidate, self._roam_hits = None, 0
+        await self._client.disconnect()
+
     def _remember_connection_source(self) -> None:
         service_info = bluetooth.async_last_service_info(
             self.hass, self._address, connectable=True
@@ -620,6 +726,7 @@ class RadiaCodeCoordinator(DataUpdateCoordinator[RadiaCodeCoordinatorData]):
         self._primary_idle.clear()
         try:
             self._check_user_disconnected("before radiation poll")
+            await self._maybe_roam()
             self._waiting_for_advertisement = False
             ble_device = None
             if not self._client.is_connected:
@@ -1212,6 +1319,8 @@ class RadiaCodeCoordinator(DataUpdateCoordinator[RadiaCodeCoordinatorData]):
                 self._remember_connection_source()
                 await self._client.connect(ble_device)
                 self._connection_count += 1
+                self._connected_at = time.monotonic()
+                self._roam_candidate, self._roam_hits = None, 0
 
                 if self._user_disconnected:
                     _LOGGER.debug(

@@ -722,6 +722,7 @@ def test_runtime_diagnostics_are_bounded_and_label_advertisement_source(make_coo
         assert coordinator.runtime_status["bluetooth"] == {
             "advertisement_source_at_connect": "advertising-proxy",
             "advertisement_rssi_at_connect": -61,
+            "roaming": {"candidate_hits": 0, "last_switch_age_seconds": None},
         }
         for _ in range(30):
             clock.now += 5
@@ -870,3 +871,113 @@ def test_missing_advertisement_reported_initially_and_on_retry(make_coordinator,
         client.connect.assert_not_awaited()
         await c.async_shutdown()
     asyncio.run(scenario())
+
+
+def _paths(coordinator_module, monkeypatch, clock, entries):
+    class Scanner:
+        def __init__(self, source, age, free):
+            self.source, self._age, self._free = source, age, free
+
+        @property
+        def discovered_device_timestamps(self):
+            return {"AA:BB:CC:DD:EE:FF": clock.now - self._age}
+
+        def get_allocations(self):
+            return SimpleNamespace(free=self._free)
+    devices = [
+        SimpleNamespace(scanner=Scanner(src, age, free), advertisement=SimpleNamespace(rssi=rssi))
+        for src, rssi, age, free in entries
+    ]
+    monkeypatch.setattr(coordinator_module, "monotonic_time_coarse", lambda: clock.now)
+    coordinator_module.bluetooth.async_scanner_devices_by_address = Mock(return_value=devices)
+
+
+def _connected(make_coordinator, clock, source="proxy-a"):
+    coordinator = make_coordinator(spectrum_interval=0)
+    coordinator._client.is_connected = False
+    coordinator._client.connection_route = {"active_connection_source": source, "active_connection_source_name": None}
+    return coordinator
+
+
+def test_roaming_switches_to_clearly_stronger_proxy_after_confirmations(make_coordinator, coordinator_module, clock, monkeypatch):
+    async def scenario():
+        coordinator = _connected(make_coordinator, clock)
+        await refresh_and_settle(coordinator)
+        assert coordinator._client.connect.await_count == 1
+        _paths(coordinator_module, monkeypatch, clock, [("proxy-a", -88, 5, 1), ("proxy-b", -70, 3, 1)])
+        clock.now += 240
+        await refresh_and_settle(coordinator)
+        assert coordinator._client.disconnect.await_count == 0
+        for _ in range(2):
+            clock.now += 60
+            await refresh_and_settle(coordinator)
+        assert coordinator._client.disconnect.await_count == 0
+        assert coordinator.runtime_status["bluetooth"]["roaming"]["candidate_hits"] == 2
+        clock.now += 60
+        await refresh_and_settle(coordinator)
+        assert coordinator._client.disconnect.await_count == 1
+        assert coordinator._client.connect.await_count == 2
+        assert coordinator.runtime_status["bluetooth"]["roaming"]["best_alternative"] == "proxy-b"
+        for _ in range(20):
+            clock.now += 60
+            await refresh_and_settle(coordinator)
+        assert coordinator._client.disconnect.await_count == 2
+        await coordinator.async_shutdown()
+
+    asyncio.run(scenario())
+
+
+@pytest.mark.parametrize("entries", [
+    [("proxy-a", -88, 5, 1), ("proxy-b", -79, 3, 1)],
+    [("proxy-a", -88, 45, 1), ("proxy-b", -60, 3, 1)],
+    [("proxy-b", -60, 3, 1)],
+    [("proxy-a", -88, 5, 1), ("proxy-b", -60, 3, 0)],
+    [("proxy-a", -88, 5, 1), ("proxy-b", -60, 40, 1)],
+])
+def test_roaming_keeps_connection_without_clear_fresh_advantage(make_coordinator, coordinator_module, clock, monkeypatch, entries):
+    async def scenario():
+        coordinator = _connected(make_coordinator, clock)
+        await refresh_and_settle(coordinator)
+        _paths(coordinator_module, monkeypatch, clock, entries)
+        for _ in range(15):
+            clock.now += 60
+            await refresh_and_settle(coordinator)
+        assert coordinator._client.disconnect.await_count == 0
+        await coordinator.async_shutdown()
+
+    asyncio.run(scenario())
+
+
+def test_roaming_waits_for_minimum_connection_time(make_coordinator, coordinator_module, clock, monkeypatch):
+    async def scenario():
+        coordinator = _connected(make_coordinator, clock)
+        await refresh_and_settle(coordinator)
+        _paths(coordinator_module, monkeypatch, clock, [("proxy-a", -90, 5, 1), ("proxy-b", -60, 3, 1)])
+        for _ in range(4):
+            clock.now += 60
+            await refresh_and_settle(coordinator)
+        assert coordinator._client.disconnect.await_count == 0
+        await coordinator.async_shutdown()
+
+    asyncio.run(scenario())
+
+
+def test_connection_via_prefers_registry_name_and_strips_address(make_coordinator, coordinator_module):
+    coordinator = make_coordinator()
+    device = SimpleNamespace(name_by_user=None, name="BT-Proxy Wohnzimmer")
+    reg = SimpleNamespace(async_get=Mock(return_value=device), async_get_device=Mock(return_value=None))
+    coordinator_module.dr.async_get = Mock(return_value=reg)
+    coordinator_module.bluetooth.DOMAIN = "bluetooth"
+    coordinator.hass.config_entries = SimpleNamespace(async_entries=Mock(return_value=[
+        SimpleNamespace(data={"source": "11:22:33:44:55:66", "source_device_id": "dev1"}, unique_id="11:22:33:44:55:66"),
+    ]))
+    assert coordinator._connection_via("11:22:33:44:55:66", "esp32 (11:22:33:44:55:66)") == "BT-Proxy Wohnzimmer"
+    reg.async_get.assert_called_once_with("dev1")
+    device.name_by_user = "Proxy Keller"
+    assert coordinator._connection_via("11:22:33:44:55:66", None) == "Proxy Keller"
+    coordinator.hass.config_entries.async_entries.return_value = []
+    reg.async_get_device.return_value = None
+    assert coordinator._connection_via("11:22:33:44:55:66", "esp32 (11:22:33:44:55:66)") == "esp32"
+    coordinator.hass.config_entries = None
+    assert coordinator._connection_via("AA:BB", "hci0 (AA:BB)") == "hci0"
+    assert coordinator._connection_via(None, "x") is None

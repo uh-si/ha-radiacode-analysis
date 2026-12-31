@@ -1,5 +1,19 @@
 # Changelog / Änderungsprotokoll
 
+## 2.3.0 – 31.12.2026
+
+### Neu
+
+- **Verbindungsweg in der Kopfzeile:** Unter dem Bluetooth-Schalter steht, über welchen Bluetooth-Proxy oder Adapter das Gerät gerade verbunden ist („über BT-Proxy Wohnzimmer“). Angezeigt wird der Name aus der Geräteliste von Home Assistant; die Anzeige aktualisiert sich von selbst.
+- **Wechsel zum stärkeren Proxy:** Empfängt ein anderer Proxy das Gerät mehrere Minuten lang deutlich stärker (mindestens 10 dB, dreimal im Minutenabstand bestätigt), trennt die Erweiterung kurz und verbindet sich neu – Home Assistant wählt dabei den Weg mit dem stärksten Signal. Frühestens 5 Minuten nach dem Verbinden, höchstens alle 15 Minuten und nur, wenn das Gerät auch während der Verbindung weiter sendet. Der Stand steht in der Diagnose unter „roaming“.
+
+### English
+
+#### New
+
+- **Connection path in the header:** below the Bluetooth switch you can see which Bluetooth proxy or adapter the device is currently connected through (“via BT-Proxy Wohnzimmer”). The name comes from the Home Assistant device list; the display updates by itself.
+- **Switching to a stronger proxy:** if another proxy receives the device clearly more strongly for several minutes (at least 10 dB, confirmed three times one minute apart), the integration briefly disconnects and reconnects – Home Assistant then picks the path with the strongest signal. At the earliest 5 minutes after connecting, at most every 15 minutes and only if the device keeps advertising while connected. The state is shown in the diagnostics under “roaming”.
+
 ## 2.2.4 – 29.12.2026
 
 ### Verbessert

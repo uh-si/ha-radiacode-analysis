@@ -24,6 +24,8 @@ TO_REDACT = {
     "connection_request_scanner_source",
     "active_connection_source",
     "active_connection_source_name",
+    "active_connection_via",
+    "best_alternative",
 }
 
 PRIVATE_OPTIONS = {CONF_BFS_STATION, CONF_IMPORT_FOLDER, CONF_RAIN, CONF_SNOW}

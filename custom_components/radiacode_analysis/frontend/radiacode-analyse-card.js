@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  const VERSION = "2.2.4";
+  const VERSION = "2.3.0";
   const TAG = "radiacode-analyse-card";
   if (customElements.get(TAG)) return;
   const D = "radiacode_analysis";
@@ -116,6 +116,7 @@
       "dev.thresholds": "Alarmschwellen am Gerät", "dev.dr1": "Dosisleistung Stufe 1", "dev.dr2": "Dosisleistung Stufe 2",
       "dev.cr1": "Zählrate Stufe 1", "dev.cr2": "Zählrate Stufe 2", "dev.ds1": "Dosis Stufe 1", "dev.ds2": "Dosis Stufe 2",
       "dev.connection": "Verbindung", "dev.connect": "Gerät mit Home Assistant verbinden",
+      "hd.via": "über {n}",
       "dev.connect_note": "Aus: Home Assistant trennt die Bluetooth-Verbindung und verbindet sich auch nach einem Neustart nicht von selbst. Das Gerät ist dann frei für die Radiacode-App.",
       "dev.analysis": "Analyse", "dev.background": "Hintergrund", "dev.set": "gesetzt", "dev.since": "seit", "dev.gain": "Energiekorrektur",
       "dev.model": "Modell", "dev.bg_line": "Hintergrund: {desc}.", "dev.prev_line": "Vorheriger Hintergrund: {desc}.",
@@ -390,6 +391,7 @@
       "dev.thresholds": "Alarm thresholds on the device", "dev.dr1": "Dose rate level 1", "dev.dr2": "Dose rate level 2",
       "dev.cr1": "Count rate level 1", "dev.cr2": "Count rate level 2", "dev.ds1": "Dose level 1", "dev.ds2": "Dose level 2",
       "dev.connection": "Connection", "dev.connect": "Connect the device to Home Assistant",
+      "hd.via": "via {n}",
       "dev.connect_note": "Off: Home Assistant drops the Bluetooth connection and does not reconnect by itself, even after a restart. The device is then free for the Radiacode app.",
       "dev.analysis": "Analysis", "dev.background": "Background", "dev.set": "set", "dev.since": "since", "dev.gain": "Energy correction",
       "dev.model": "Model", "dev.bg_line": "Background: {desc}.", "dev.prev_line": "Previous background: {desc}.",
@@ -972,6 +974,8 @@
   .sw{width:52px;height:30px;border-radius:15px;border:1px solid var(--line);background:#2b363f;position:relative;flex:none;padding:0}
   .sw::after{content:"";position:absolute;width:22px;height:22px;border-radius:50%;background:#cdd6dc;top:3px;left:4px;transition:left .15s}
   .sw[aria-checked=true]{background:#2c9c45}.sw[aria-checked=true]::after{left:25px;background:#fff}
+  .connwrap{display:flex;flex-direction:column;align-items:flex-end;gap:4px;max-width:100%}
+  .via{font-size:12px;color:var(--mut);text-align:right;max-width:260px;overflow-wrap:anywhere}
   .conn{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 10px 6px 12px}
   .prog{height:8px;border-radius:4px;background:var(--panel2);overflow:hidden;margin:8px 0}
   .prog div{height:100%;background:var(--green)}
@@ -1199,13 +1203,14 @@
       const conn = this._s(E.own.connection);
       const on = conn ? conn.state === "on" : true;
       const dr = num(s("dose_rate")), bat = num(s("battery"));
+      const via = on && status && status.attributes && status.attributes.ble_connected !== false ? status.attributes.active_connection_via : null;
       return `<div class="id"><h2>${esc(st.device || "Radiacode")}</h2>
           <div class="chips"><span><span class="dot ${on ? scls : "off"}"></span>${on ? esc(stxt) : t("hd.disconnected")}</span>
           ${dr != null && on ? `<span><b>${nf(dr, dr < 1 ? 3 : 2)}</b> µSv/h</span>` : ""}
           ${bat != null && on ? `<span>${t("hd.battery")} <b>${nf(bat)} %</b></span>` : ""}
           ${st.serial ? `<span>${esc(st.serial)}</span>` : ""}</div></div>
-        ${conn ? `<div class="conn"><span class="sub">Bluetooth</span><button class="sw" id="connsw" role="switch" aria-checked="${on}"
-          aria-label="${t("hd.conn_label")}"></button></div>` : ""}`;
+        ${conn ? `<div class="connwrap"><div class="conn"><span class="sub">Bluetooth</span><button class="sw" id="connsw" role="switch" aria-checked="${on}"
+          aria-label="${t("hd.conn_label")}"></button></div>${via ? `<div class="via">${t("hd.via", { n: esc(via) })}</div>` : ""}</div>` : ""}`;
     }
     _wireHeader() {
       const b = this.shadowRoot.getElementById("connsw");
