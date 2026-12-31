@@ -5,14 +5,14 @@
 ### Neu
 
 - **Verbindungsweg in der Kopfzeile:** Unter dem Bluetooth-Schalter steht, über welchen Bluetooth-Proxy oder Adapter das Gerät gerade verbunden ist („über BT-Proxy Wohnzimmer“). Angezeigt wird der Name aus der Geräteliste von Home Assistant; die Anzeige aktualisiert sich von selbst.
-- **Wechsel zum stärkeren Proxy:** Empfängt ein anderer Proxy das Gerät mehrere Minuten lang deutlich stärker (mindestens 10 dB, dreimal im Minutenabstand bestätigt), trennt die Erweiterung kurz und verbindet sich neu – Home Assistant wählt dabei den Weg mit dem stärksten Signal. Frühestens 5 Minuten nach dem Verbinden, höchstens alle 15 Minuten und nur, wenn das Gerät auch während der Verbindung weiter sendet. Der Stand steht in der Diagnose unter „roaming“.
+- **Stärkstes Signal:** Beim Verbinden und bei jedem Neuverbinden wählt Home Assistant den Proxy mit dem stärksten Signal und einem freien Verbindungsplatz. Neu: Sendet ein Gerät auch während der Verbindung weiter und empfängt ein anderer Proxy es mehrere Minuten lang deutlich stärker (mindestens 10 dB, dreimal im Minutenabstand bestätigt), verbindet sich die Erweiterung dorthin neu – frühestens 5 Minuten nach dem Verbinden und höchstens alle 15 Minuten. Der Radiacode 110 sendet während einer Verbindung nicht; bei ihm bleibt es bei der Wahl beim Verbinden. Der Stand steht in der Diagnose unter „roaming“.
 
 ### English
 
 #### New
 
 - **Connection path in the header:** below the Bluetooth switch you can see which Bluetooth proxy or adapter the device is currently connected through (“via BT-Proxy Wohnzimmer”). The name comes from the Home Assistant device list; the display updates by itself.
-- **Switching to a stronger proxy:** if another proxy receives the device clearly more strongly for several minutes (at least 10 dB, confirmed three times one minute apart), the integration briefly disconnects and reconnects – Home Assistant then picks the path with the strongest signal. At the earliest 5 minutes after connecting, at most every 15 minutes and only if the device keeps advertising while connected. The state is shown in the diagnostics under “roaming”.
+- **Strongest signal:** when connecting and on every reconnect, Home Assistant picks the proxy with the strongest signal and a free connection slot. New: if a device keeps advertising while connected and another proxy receives it clearly more strongly for several minutes (at least 10 dB, confirmed three times one minute apart), the integration reconnects through it – at the earliest 5 minutes after connecting and at most every 15 minutes. The Radiacode 110 does not advertise while connected; for it, the choice made when connecting applies. The state is shown in the diagnostics under “roaming”.
 
 ## 2.2.4 – 29.12.2026
 

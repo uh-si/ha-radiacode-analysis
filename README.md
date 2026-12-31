@@ -16,7 +16,7 @@
 
 ### Gerät
 
-- **Eigene Bluetooth-Anbindung:** Radiacode Analyse verbindet sich selbst mit dem Gerät – über den Bluetooth-Adapter von Home Assistant oder einen ESPHome-Bluetooth-Proxy. Das Gerät wird automatisch gefunden; eine weitere Integration ist nicht nötig. Die Kopfzeile zeigt, über welchen Proxy das Gerät verbunden ist; empfängt ein anderer Proxy es deutlich stärker, wechselt die Verbindung dorthin.
+- **Eigene Bluetooth-Anbindung:** Radiacode Analyse verbindet sich selbst mit dem Gerät – über den Bluetooth-Adapter von Home Assistant oder einen ESPHome-Bluetooth-Proxy. Das Gerät wird automatisch gefunden; eine weitere Integration ist nicht nötig. Die Kopfzeile zeigt, über welchen Proxy das Gerät verbunden ist; beim Verbinden wählt Home Assistant den Proxy mit dem stärksten Signal.
 - **Messwerte und Einstellungen:** Dosisleistung, Zählrate, Dosis, Akku, Temperatur, Strahlungshärte und Spektrum; Ton, Vibration, Anzeige, Beleuchtung, Helligkeit, Ausrichtung, Abschaltzeit und alle Alarmschwellen des Geräts; Dosis und Spektrum zurücksetzen. Wie oft Messwerte und Spektrum abgefragt werden, ist einstellbar.
 - **Verbindung nur, wenn du willst:** Der Schalter **„Verbindung“** trennt die Bluetooth-Verbindung dauerhaft (auch über Neustarts) – so kannst du unterwegs die Radiacode-App nutzen. Messwerte aus der Zeit der Trennung gelangen nicht in den Hintergrund.
 - **Alarmschwelle:** Ein Binärsensor fasst die drei Alarme des Geräts zusammen.
@@ -186,7 +186,7 @@ Dies ist ein Community-Projekt. Es wird nicht vom Home-Assistant-Projekt erstell
 
 #### Device
 
-- **Its own Bluetooth connection:** Radiacode Analysis connects to the device itself – through the Home Assistant Bluetooth adapter or an ESPHome Bluetooth proxy. The device is discovered automatically; no other integration is needed. The header shows which proxy the device is connected through; if another proxy receives it clearly more strongly, the connection moves there.
+- **Its own Bluetooth connection:** Radiacode Analysis connects to the device itself – through the Home Assistant Bluetooth adapter or an ESPHome Bluetooth proxy. The device is discovered automatically; no other integration is needed. The header shows which proxy the device is connected through; when connecting, Home Assistant picks the proxy with the strongest signal.
 - **Readings and settings:** dose rate, count rate, dose, battery, temperature, radiation hardness and spectrum; sound, vibration, display, backlight, brightness, orientation, display timeout and all alarm thresholds of the device; reset the dose and the spectrum. How often readings and the spectrum are read is adjustable.
 - **Connected only when you want:** the **“Connection”** switch disconnects the Bluetooth connection permanently (also across restarts) – so you can use the Radiacode app on the go. Readings from the time of the disconnection are not added to the background.
 - **Alarm threshold:** a binary sensor combines the three alarms of the device.
